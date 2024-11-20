@@ -1001,6 +1001,7 @@ struct kvm_enable_cap {
 #define KVM_CAP_ARM_PMU_V3_STRICT 251
 
 #define KVM_CAP_ARM_PROTECTED_VM 0xffbadab1
+#define KVM_CAP_X86_PROTECTED_VM 0xffbadab2
 
 struct kvm_irq_routing_irqchip {
 	__u32 irqchip;
