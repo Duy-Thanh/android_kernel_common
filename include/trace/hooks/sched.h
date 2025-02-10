@@ -414,6 +414,14 @@ DECLARE_HOOK(android_vh_task_cmdline_prio_inherit,
 	TP_PROTO(struct task_struct *p, int *saved_prio, bool *prio_inherited),
 	TP_ARGS(p, saved_prio, prio_inherited));
 
+DECLARE_RESTRICTED_HOOK(android_rvh_set_cpus_allowed_common,
+	TP_PROTO(struct task_struct *p, const struct cpumask *new_mask),
+	TP_ARGS(p, new_mask), 1);
+
+DECLARE_HOOK(android_vh_sched_setaffinity_early,
+	TP_PROTO(struct task_struct *p, const struct cpumask *new_mask, bool *retval),
+	TP_ARGS(p, new_mask, retval));
+
 DECLARE_HOOK(android_vh_task_cmdline_prio_restore,
 	TP_PROTO(int saved_prio),
 	TP_ARGS(saved_prio));
