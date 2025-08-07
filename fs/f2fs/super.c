@@ -2647,9 +2647,17 @@ restore_flag:
 static int f2fs_enable_checkpoint(struct f2fs_sb_info *sbi)
 {
 	int retry = MAX_FLUSH_RETRY_COUNT;
+	long long start, writeback, end;
 	int ret;
 	long long skipped_write, dirty_data;
 	struct f2fs_lock_context lc;
+
+	f2fs_info(sbi, "f2fs_enable_checkpoint() starts, meta: %lld, node: %lld, data: %lld",
+					get_pages(sbi, F2FS_DIRTY_META),
+					get_pages(sbi, F2FS_DIRTY_NODES),
+					get_pages(sbi, F2FS_DIRTY_DATA));
+
+	start = ktime_get();
 
 	set_sbi_flag(sbi, SBI_ENABLE_CHECKPOINT);
 
@@ -2680,6 +2688,8 @@ static int f2fs_enable_checkpoint(struct f2fs_sb_info *sbi)
 
 	clear_sbi_flag(sbi, SBI_ENABLE_CHECKPOINT);
 
+	writeback = ktime_get();
+
 	if (unlikely(get_pages(sbi, F2FS_DIRTY_DATA) ||
 			get_pages(sbi, F2FS_SKIPPED_WRITE)))
 		f2fs_warn(sbi, "checkpoint=enable unwritten data: %lld, skipped data: %lld, retry: %d",
@@ -2702,6 +2712,12 @@ static int f2fs_enable_checkpoint(struct f2fs_sb_info *sbi)
 
 	/* Let's ensure there's no pending checkpoint anymore */
 	f2fs_flush_ckpt_thread(sbi);
+
+	end = ktime_get();
+
+	f2fs_info(sbi, "f2fs_enable_checkpoint() finishes, writeback:%llu, sync:%llu",
+					ktime_ms_delta(writeback, start),
+					ktime_ms_delta(end, writeback));
 	return ret;
 }
 
