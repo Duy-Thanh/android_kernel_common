@@ -6,6 +6,7 @@
 
 #include <linux/acpi.h>
 #include <linux/cleanup.h>
+#include <linux/dma-buf.h>
 #include <linux/mman.h>
 #include <linux/kvm_host.h>
 #include <linux/interval_tree.h>
@@ -1981,6 +1982,8 @@ static int pkvm_pin_user_pages(const struct kvm_s2_fault_desc *s2fd,
 	return 0;
 }
 
+static int pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd, size_t size);
+
 static int protected_pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd)
 {
 	struct kvm_s2_fault_vma_info s2vi = {};
@@ -2001,6 +2004,8 @@ static int protected_pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd)
 	ret = pkvm_pin_user_pages(s2fd, &s2vi);
 	if (ret == -EHWPOISON || ret == -EAGAIN)
 		return 0;
+	else if (ret == -EFAULT)
+		return pkvm_mem_abort(s2fd, PAGE_SIZE);
 	else if (ret)
 		return ret;
 
@@ -2113,6 +2118,56 @@ err:
 	return ret;
 }
 
+static int __pkvm_mem_abort_dmabuf(struct kvm_vcpu *vcpu, struct kvm_memory_slot *memslot,
+				   gfn_t gfn, u64 nr_pages, struct list_head *ppages)
+{
+	unsigned long hva = gfn_to_hva_memslot_prot(memslot, gfn, NULL);
+	struct pkvm_mapping *ppage;
+	struct file *file;
+	struct page *page;
+	bool writable;
+	kvm_pfn_t pfn;
+
+	if (kvm_is_error_hva(hva))
+		return -EFAULT;
+
+	while (nr_pages--) {
+		file = NULL;
+		pfn = ___kvm_faultin_pfn(memslot, gfn, FOLL_WRITE, &writable, &page, &file);
+		if (is_error_pfn(pfn) || !pfn_is_map_memory(pfn)) {
+			if (file)
+				fput(file);
+			kvm_release_page_clean(page);
+			return -EFAULT;
+		}
+
+		if (!writable || !file || !is_dma_buf_file(file)) {
+			if (file)
+				fput(file);
+			kvm_release_page_clean(page);
+			return -EFAULT;
+		}
+
+		ppage = kzalloc(sizeof(*ppage), GFP_KERNEL_ACCOUNT);
+		if (!ppage) {
+			fput(file);
+			kvm_release_page_clean(page);
+			return -ENOMEM;
+		}
+
+		ppage->file = file;
+		ppage->pfn = pfn;
+		ppage->gfn = gfn;
+		ppage->nr_pages = 1;
+		list_add_tail(&ppage->list, ppages);
+
+		gfn++;
+		hva += PAGE_SIZE;
+	}
+
+	return 0;
+}
+
 /*
  * Create a list of pkvm_mapping based on the array of pages from
  * __pkvm_pin_pages in preparation for EL2 mapping.
@@ -2185,6 +2240,7 @@ static int __pkvm_pages_to_ppages(const struct kvm_s2_fault_desc *s2fd, u64 gfn,
 		ppage = list_first_entry(&ppage_prealloc, struct pkvm_mapping, list);
 		list_del_init(&ppage->list);
 
+		ppage->file = NULL;
 		ppage->pfn = pfn;
 		ppage->gfn = map_gfn;
 		ppage->nr_pages = page_size >> PAGE_SHIFT;
@@ -2393,15 +2449,29 @@ unlock:
 	return ret && res.a1 ? __pkvm_handle_smccc_req(&res, NULL) : ret;
 }
 
+void pkvm_release_mapping(struct pkvm_mapping *mapping, bool dirty)
+{
+	if (!mapping->file) {
+		struct page *page = pfn_to_page(mapping->pfn);
+
+		if (dirty)
+			unpin_user_pages_dirty_lock(&page, 1, true);
+		else
+			unpin_user_pages(&page, 1);
+	} else {
+		fput(mapping->file);
+	}
+}
+
 static int pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd, size_t size)
 {
 	struct kvm_memory_slot *memslot = s2fd->memslot;
 	gfn_t gfn = s2fd->fault_ipa >> PAGE_SHIFT;
 	struct mm_struct *mm = current->mm;
 	struct kvm *kvm = s2fd->vcpu->kvm;
+	struct page **pages = NULL;
 	bool account_dec = false;
 	unsigned long mmu_seq;
-	struct page **pages;
 	LIST_HEAD(ppages);
 	long ret, nr_pages;
 	struct pkvm_mapping *ppage, *tmp;
@@ -2424,7 +2494,13 @@ static int pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd, size_t size)
 
 	mmap_read_lock(mm);
 	ret = __pkvm_pin_user_pages(kvm, memslot, gfn, nr_pages, &pages);
-	if (ret) {
+	if (ret == -EREMOTEIO) {
+		mmap_read_unlock(mm);
+		ret = __pkvm_mem_abort_dmabuf(s2fd->vcpu, memslot, gfn, nr_pages, &ppages);
+		if (ret)
+			goto free_ppages;
+		goto topup;
+	} else if (ret) {
 		mmap_read_unlock(mm);
 		return ret == -EHWPOISON ? 0 : ret;
 	}
@@ -2439,6 +2515,7 @@ static int pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd, size_t size)
 		goto free_pages;
 	}
 
+topup:
 	ret = __pkvm_topup_stage2_memcache(s2fd->vcpu, &ppages);
 	if (ret)
 		goto free_ppages;
@@ -2453,10 +2530,8 @@ static int pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd, size_t size)
 free_ppages:
 	/* Pages left in the list haven't been mapped */
 	list_for_each_entry_safe(ppage, tmp, &ppages, list) {
-		struct page *page = pfn_to_page(ppage->pfn);
-
 		list_del(&ppage->list);
-		unpin_user_pages(&page, 1);
+		pkvm_release_mapping(ppage, false);
 		if (account_dec)
 			account_locked_vm(mm, ppage->nr_pages, false);
 		kfree(ppage);
@@ -3486,7 +3561,8 @@ int kvm_arch_prepare_memory_region(struct kvm *kvm,
 			 * Cacheable PFNMAP is allowed only if the hardware
 			 * supports it.
 			 */
-			if (kvm_vma_is_cacheable(vma) && !kvm_supports_cacheable_pfnmap()) {
+			if (kvm_vma_is_cacheable(vma) && !kvm_supports_cacheable_pfnmap() &&
+								!is_dma_buf_file(vma->vm_file)) {
 				ret = -EINVAL;
 				break;
 			}

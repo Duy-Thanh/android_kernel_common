@@ -1318,7 +1318,6 @@ void pkvm_host_reclaim_page(struct kvm *kvm, phys_addr_t ipa)
 	struct kvm_pgtable *pgt = kvm->arch.mmu.pgt;
 	struct pkvm_mapping *mapping = NULL;
 	struct mm_struct *mm = kvm->mm;
-	struct page *page;
 
 	if (!kvm_vm_is_protected(kvm))
 		return;
@@ -1333,8 +1332,7 @@ void pkvm_host_reclaim_page(struct kvm *kvm, phys_addr_t ipa)
 		return;
 
 	account_locked_vm(mm, 1, false);
-	page = pfn_to_page(mapping->pfn);
-	unpin_user_pages_dirty_lock(&page, 1, true);
+	pkvm_release_mapping(mapping, true);
 	kfree(mapping);
 }
 
@@ -1349,8 +1347,6 @@ static int __pkvm_pgtable_stage2_reclaim(struct kvm_pgtable *pgt, u64 start, u64
 retry:
 	nr_busy = 0;
 	for_each_mapping_in_range_safe(pgt, start, end, mapping) {
-		struct page *page;
-
 		ret = kvm_call_hyp_nvhe(__pkvm_reclaim_dying_guest,
 					handle, mapping->gfn,
 					(u64)mapping->nr_pages);
@@ -1361,8 +1357,7 @@ retry:
 		if (WARN_ON(ret))
 			continue;
 
-		page = pfn_to_page(mapping->pfn);
-		unpin_user_pages_dirty_lock(&page, 1, true);
+		pkvm_release_mapping(mapping, true);
 		account_locked_vm(kvm->mm, mapping->nr_pages, false);
 		pkvm_mapping_remove(mapping, &pgt->pkvm_mappings);
 		kfree(mapping);

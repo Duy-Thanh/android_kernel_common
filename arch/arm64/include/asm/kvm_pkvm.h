@@ -326,6 +326,7 @@ struct pkvm_mapping {
 		struct rb_node node;
 		struct list_head list;
 	};
+	struct file *file;
 	u64 gfn;
 	u64 pfn;
 	struct {
@@ -339,6 +340,7 @@ void pkvm_mapping_remove(struct pkvm_mapping *node, struct rb_root_cached *root)
 struct pkvm_mapping *pkvm_mapping_iter_first(struct rb_root_cached *root, u64 start, u64 last);
 struct pkvm_mapping *pkvm_mapping_iter_next(struct pkvm_mapping *node, u64 start, u64 last);
 struct pkvm_mapping *pkvm_mapping_subtree_search(struct pkvm_mapping *node, u64 start, u64 last);
+void pkvm_release_mapping(struct pkvm_mapping *mapping, bool dirty);
 
 static inline size_t pkvm_hyp_req_arg_size(u8 type)
 {
