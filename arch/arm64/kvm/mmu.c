@@ -3480,6 +3480,24 @@ void kvm_arch_commit_memory_region(struct kvm *kvm,
 	}
 }
 
+static bool pkvm_memslot_has_mappings(struct kvm *kvm,
+				      const struct kvm_memory_slot *slot)
+{
+	struct kvm_pgtable *pgt = kvm->arch.mmu.pgt;
+	phys_addr_t start = slot->base_gfn << PAGE_SHIFT;
+	phys_addr_t end = (slot->base_gfn + slot->npages) << PAGE_SHIFT;
+	bool has_mappings;
+
+	if (!pgt || !slot->npages)
+		return false;
+
+	read_lock(&kvm->mmu_lock);
+	has_mappings = pkvm_mapping_iter_first(&pgt->pkvm_mappings, start, end - 1);
+	read_unlock(&kvm->mmu_lock);
+
+	return has_mappings;
+}
+
 int kvm_arch_prepare_memory_region(struct kvm *kvm,
 				   const struct kvm_memory_slot *old,
 				   struct kvm_memory_slot *new,
@@ -3489,11 +3507,8 @@ int kvm_arch_prepare_memory_region(struct kvm *kvm,
 	int ret = 0;
 
 	if (kvm_vm_is_protected(kvm)) {
-		/* Cannot modify memslots once a pVM has run. */
-		if (pkvm_hyp_vm_is_created(kvm) &&
-		    (change == KVM_MR_DELETE || change == KVM_MR_MOVE)) {
-			return -EPERM;
-		}
+		if (old && pkvm_memslot_has_mappings(kvm, old))
+			return -EBUSY;
 
 		if (new &&
 		    new->flags & (KVM_MEM_LOG_DIRTY_PAGES | KVM_MEM_READONLY)) {
