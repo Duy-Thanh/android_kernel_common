@@ -137,6 +137,11 @@ enum kvm_invalid_pte_type {
 	 * A guest MMIO mapping registered via the MMIO guard.
 	 */
 	KVM_GUEST_INVALID_PTE_TYPE_MMIO,
+
+	/*
+	 * A guest IPA range where MODULE_OWNED pages are accepted.
+	 */
+	KVM_GUEST_INVALID_PTE_TYPE_ACCEPT_MODULE,
 };
 
 static inline bool kvm_pte_valid(kvm_pte_t pte)
@@ -316,7 +321,6 @@ enum kvm_pgtable_prot {
 	KVM_PGTABLE_PROT_SW2			= BIT(57),
 	KVM_PGTABLE_PROT_SW3			= BIT(58),
 };
-
 #define KVM_PGTABLE_PROT_RW	(KVM_PGTABLE_PROT_R | KVM_PGTABLE_PROT_W)
 #define KVM_PGTABLE_PROT_RWX	(KVM_PGTABLE_PROT_RW | KVM_PGTABLE_PROT_X)
 

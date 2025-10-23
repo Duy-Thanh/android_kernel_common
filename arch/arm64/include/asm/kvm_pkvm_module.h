@@ -319,6 +319,9 @@ struct pkvm_module_ops {
 			   const struct kvm_power_domain_ops *ops);
 	int (*device_register_ops)(u64 phys, struct pkvm_device_ops *ops, void *cookie);
 	int (*iommu_register_pviommu_drv)(pkvm_handle_t drv_id);
+	int (*guest_accept_module_prot_page)(u64 ipa, u64 nr_pages);
+	int (*register_guest_accept_module_owned_handler)(int (*cb)(u64 phys, u64 ipa, u64 size,
+								   pkvm_handle_t handle));
 	ANDROID_KABI_RESERVE(1);
 	ANDROID_KABI_RESERVE(2);
 	ANDROID_KABI_RESERVE(3);

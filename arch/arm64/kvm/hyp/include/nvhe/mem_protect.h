@@ -140,6 +140,8 @@ static __always_inline void __load_host_stage2(void)
 int __pkvm_use_dma(phys_addr_t phys_addr, size_t size, struct pkvm_hyp_vm *vm);
 int __pkvm_unuse_dma(phys_addr_t phys_addr, size_t size, struct pkvm_hyp_vm *vm);
 
+int __pkvm_accept_module_prot_page(u64 ipa, u64 nr_pages);
+
 #ifdef CONFIG_NVHE_EL2_DEBUG
 int __pkvm_ownership_selftest(u64 pfn, u64 nr_pages, u64 pgtable_pfn,
 			      unsigned long pgtable_nr_pages);
