@@ -2677,11 +2677,10 @@ restore_flag:
 	return err;
 }
 
-static int f2fs_enable_checkpoint(struct f2fs_sb_info *sbi)
+static void f2fs_enable_checkpoint(struct f2fs_sb_info *sbi)
 {
 	int retry = MAX_FLUSH_RETRY_COUNT;
 	long long start, writeback, end;
-	int ret;
 	long long skipped_write, dirty_data;
 	struct f2fs_lock_context lc;
 
@@ -2739,9 +2738,7 @@ static int f2fs_enable_checkpoint(struct f2fs_sb_info *sbi)
 	set_sbi_flag(sbi, SBI_IS_DIRTY);
 	f2fs_up_write_trace(&sbi->gc_lock, &lc);
 
-	ret = f2fs_sync_fs(sbi->sb, 1);
-	if (ret)
-		f2fs_err(sbi, "%s sync_fs failed, ret: %d", __func__, ret);
+	f2fs_sync_fs(sbi->sb, 1);
 
 	/* Let's ensure there's no pending checkpoint anymore */
 	f2fs_flush_ckpt_thread(sbi);
@@ -2751,7 +2748,6 @@ static int f2fs_enable_checkpoint(struct f2fs_sb_info *sbi)
 	f2fs_info(sbi, "f2fs_enable_checkpoint() finishes, writeback:%llu, sync:%llu",
 					ktime_ms_delta(writeback, start),
 					ktime_ms_delta(end, writeback));
-	return ret;
 }
 
 static int __f2fs_remount(struct fs_context *fc, struct super_block *sb)
@@ -2970,9 +2966,7 @@ static int __f2fs_remount(struct fs_context *fc, struct super_block *sb)
 				goto restore_discard;
 			need_enable_checkpoint = true;
 		} else {
-			err = f2fs_enable_checkpoint(sbi);
-			if (err)
-				goto restore_discard;
+			f2fs_enable_checkpoint(sbi);
 			need_disable_checkpoint = true;
 		}
 	}
@@ -3015,8 +3009,7 @@ skip:
 	return 0;
 restore_checkpoint:
 	if (need_enable_checkpoint) {
-		if (f2fs_enable_checkpoint(sbi))
-			f2fs_warn(sbi, "checkpoint has not been enabled");
+		f2fs_enable_checkpoint(sbi);
 	} else if (need_disable_checkpoint) {
 		if (f2fs_disable_checkpoint(sbi))
 			f2fs_warn(sbi, "checkpoint has not been disabled");
@@ -5312,12 +5305,13 @@ reset_checkpoint:
 	if (err)
 		goto sync_free_meta;
 
-	if (test_opt(sbi, DISABLE_CHECKPOINT))
+	if (test_opt(sbi, DISABLE_CHECKPOINT)) {
 		err = f2fs_disable_checkpoint(sbi);
-	else if (is_set_ckpt_flags(sbi, CP_DISABLED_FLAG))
-		err = f2fs_enable_checkpoint(sbi);
-	if (err)
-		goto sync_free_meta;
+		if (err)
+			goto sync_free_meta;
+	} else if (is_set_ckpt_flags(sbi, CP_DISABLED_FLAG)) {
+		f2fs_enable_checkpoint(sbi);
+	}
 
 	/*
 	 * If filesystem is not mounted as read-only then
