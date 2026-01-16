@@ -403,3 +403,35 @@ unsigned long hyp_pool_reclaimable(struct hyp_pool *pool, u8 order)
 
 	return 0;
 }
+
+/**
+ * hyp_pool_owned - Check if a page is owned by a hyp_pool.
+ * @pool:	The hyp_pool to check ownership against.
+ * @addr:	The hypervisor virtual address of the page.
+ *
+ * The caller must hold a reference on @addr.
+ *
+ * Return: true if the page is owned by @pool, false otherwise.
+ */
+bool hyp_pool_owned(struct hyp_pool *pool, void *addr)
+{
+	struct hyp_page *p = hyp_virt_to_page(addr);
+
+	if (!page_in_pool_range(p, pool))
+		return false;
+
+	WARN_ON(hyp_refcount_get(p->refcount) < HYP_PAGE_INIT_REFCOUNT);
+
+	if (pool->range_reclaimable != p->tag)
+		return false;
+
+	if (!pool->range_reclaimable)
+		return true;
+
+	/*
+	 * hyp_page::tag shares a union with host_share_guest_count and is only
+	 * valid for hyp-owned pages.
+	 */
+	WARN_ON(get_hyp_state(p) != PKVM_PAGE_OWNED);
+	return true;
+}
