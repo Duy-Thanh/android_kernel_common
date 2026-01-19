@@ -1620,8 +1620,17 @@ DEFINE_KVM_HOST_HCALL(int, __pkvm_hyp_topup,
 		ret = -EINVAL;
 	}
 
-	cpu_reg(host_ctxt, 2) = host_mc.head;
-	cpu_reg(host_ctxt, 3) = host_mc.nr_pages;
+	ret = errno_to_smccc(ret);
+
+	/*
+	 * errno_to_smccc() uses X2/X3 to store a pkvm_hyp_req. Luckily here,
+	 * the only request we can get is PKVM_HYP_REQ_MEM_HOST_S2 (arg size 0),
+	 * which only uses X2[7:0]. Pack nr_pages into X2[63:8] and keep head
+	 * (whose low bits hold page order) intact in X3.
+	 */
+	WARN_ON(host_mc.nr_pages >> 56);
+	cpu_reg(host_ctxt, 2) = (cpu_reg(host_ctxt, 2) & 0xff) | (host_mc.nr_pages << 8);
+	cpu_reg(host_ctxt, 3) = host_mc.head;
 
 	return ret;
 }

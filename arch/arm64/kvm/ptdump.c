@@ -355,7 +355,7 @@ static int pkvm_ptdump_show(struct seq_file *m, void *unused)
 	};
 
 retry_dump:
-	ret = kvm_call_hyp_nvhe(__pkvm_ptdump, PKVM_HANDLE(kvm),
+	ret = pkvm_call_hyp_req(__pkvm_ptdump, PKVM_HANDLE(kvm),
 				PKVM_PTDUMP_WALK_RANGE, st->log_pages);
 	if (ret == -ENOMEM) {
 		ret = pkvm_ptdump_alloc_page(&st->log_pages, &num_pages);

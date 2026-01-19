@@ -385,16 +385,25 @@ again:
 static int __pkvm_hyp_topup_mc(enum pkvm_topup_id id, struct kvm_hyp_memcache *mc)
 {
 	struct arm_smccc_res res;
+	int ret;
 
-	arm_smccc_1_1_hvc(KVM_HOST_SMCCC_FUNC(__pkvm_hyp_topup), id, mc->head,
-			  mc->nr_pages, &res);
-	if (WARN_ON_ONCE(res.a0 != SMCCC_RET_SUCCESS))
-		return -EINVAL;
+	do {
+		arm_smccc_1_1_hvc(KVM_HOST_SMCCC_FUNC(__pkvm_hyp_topup), id, mc->head,
+				  mc->nr_pages, &res);
+		if (WARN_ON_ONCE(res.a0 != SMCCC_RET_SUCCESS))
+			return -EINVAL;
 
-	mc->head = res.a2;
-	mc->nr_pages = res.a3;
+		ret = res.a1;
+		mc->nr_pages = res.a2 >> 8;
+		mc->head = res.a3;
 
-	return res.a1;
+		if (!ret)
+			break;
+
+		ret = __pkvm_handle_smccc_req(&res, NULL);
+	} while (!ret);
+
+	return ret;
 }
 
 int pkvm_hyp_topup_gfp(enum pkvm_topup_id id, unsigned long nr_pages,
@@ -1395,6 +1404,7 @@ int pkvm_pgtable_stage2_map(struct kvm_pgtable *pgt, u64 addr, u64 size,
 	struct kvm_hyp_memcache *cache = mc;
 	u64 gfn = addr >> PAGE_SHIFT;
 	u64 pfn = phys >> PAGE_SHIFT;
+	struct arm_smccc_res res;
 	u64 end = addr + size;
 	int ret;
 
@@ -1423,7 +1433,10 @@ int pkvm_pgtable_stage2_map(struct kvm_pgtable *pgt, u64 addr, u64 size,
 			return ret ? -EFAULT : -EAGAIN;
 		}
 
-		ret = kvm_call_hyp_nvhe(__pkvm_host_donate_guest, pfn, gfn, size / PAGE_SIZE);
+		arm_smccc_1_1_hvc(KVM_HOST_SMCCC_FUNC(__pkvm_host_donate_guest),
+				  pfn, gfn, size / PAGE_SIZE, &res);
+		WARN_ON(res.a0 != SMCCC_RET_SUCCESS);
+		ret = res.a1;
 
 		/* Warn if -E2BIG is overloaded */
 		WARN_ON_ONCE(ret == -E2BIG);
@@ -1449,12 +1462,30 @@ int pkvm_pgtable_stage2_map(struct kvm_pgtable *pgt, u64 addr, u64 size,
 			mapping = NULL;
 		}
 
-		ret = kvm_call_hyp_nvhe(__pkvm_host_share_guest, pfn, gfn,
-					size / PAGE_SIZE, prot);
+		arm_smccc_1_1_hvc(KVM_HOST_SMCCC_FUNC(__pkvm_host_share_guest),
+				  pfn, gfn, size / PAGE_SIZE, prot, &res);
+		WARN_ON(res.a0 != SMCCC_RET_SUCCESS);
+		ret = res.a1;
 	}
 
-	if (ret)
+	if (ret) {
+		struct pkvm_hyp_req req;
+
+		/*
+		 * Pending pkvm_hyp_req in SMCCC. Releasing the write lock for
+		 * the handling is fine: the vCPU will have to fault again to
+		 * retry.
+		 */
+		if (smccc_to_pkvm_hyp_req(&req, &res)) {
+			write_unlock(&kvm->mmu_lock);
+			ret = pkvm_handle_hyp_req(&req, NULL, NULL);
+			write_lock(&kvm->mmu_lock);
+
+			return ret ?: -EAGAIN;
+		}
+
 		return ret;
+	}
 
 	swap(mapping, cache->mapping);
 	mapping->gfn = gfn;
@@ -1712,6 +1743,9 @@ int pkvm_handle_hyp_req(struct pkvm_hyp_req *req, struct kvm_vcpu *vcpu, void *a
 		ret = topup_hyp_memcache(&vcpu->arch.stage2_mc, req->mem.nr_pages, 0);
 		nr_pages = vcpu->arch.stage2_mc.nr_pages - nr_pages;
 		atomic64_add(nr_pages << PAGE_SHIFT, &vcpu->kvm->stat.protected_hyp_mem);
+		break;
+	case PKVM_HYP_REQ_MEM_HOST_S2:
+		ret = pkvm_host_stage2_topup();
 		break;
 	}
 

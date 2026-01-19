@@ -2254,7 +2254,7 @@ static int __pkvm_topup_stage2_memcache(struct kvm_vcpu *vcpu, struct list_head 
 
 
 static int __pkvm_host_donate_guest_sglist(struct kvm_vcpu *vcpu, struct list_head *ppages,
-					   unsigned long mmu_seq)
+					   unsigned long mmu_seq, struct arm_smccc_res *res)
 {
 	struct kvm_pgtable *pgt = vcpu->arch.hw_mmu->pgt;
 	struct kvm *kvm = vcpu->kvm;
@@ -2293,7 +2293,9 @@ static int __pkvm_host_donate_guest_sglist(struct kvm_vcpu *vcpu, struct list_he
 				hyp_ppage->order = ~((u8)0);
 		}
 
-		ret = kvm_call_hyp_nvhe(__pkvm_host_donate_guest_sglist);
+		arm_smccc_1_1_hvc(KVM_HOST_SMCCC_FUNC(__pkvm_host_donate_guest_sglist), res);
+		WARN_ON(res->a0 != SMCCC_RET_SUCCESS);
+		ret = res->a1;
 		/* See __pkvm_host_donate_guest() -EPERM comment */
 		if (ret == -EPERM) {
 			ret = 0;
@@ -2328,6 +2330,7 @@ static int __pkvm_host_donate_guest(struct kvm_vcpu *vcpu, struct list_head *ppa
 	struct kvm_pgtable *pgt = vcpu->arch.hw_mmu->pgt;
 	struct kvm_hyp_memcache *hyp_memcache = &vcpu->arch.stage2_mc;
 	struct pkvm_mapping *ppage, *tmp;
+	struct arm_smccc_res res = { 0 };
 	struct kvm *kvm = vcpu->kvm;
 	int ret = -EINVAL; /* Empty list */
 
@@ -2339,7 +2342,7 @@ static int __pkvm_host_donate_guest(struct kvm_vcpu *vcpu, struct list_head *ppa
 	}
 
 	if (ppages->next != ppages->prev) {
-		ret = __pkvm_host_donate_guest_sglist(vcpu, ppages, mmu_seq);
+		ret = __pkvm_host_donate_guest_sglist(vcpu, ppages, mmu_seq, &res);
 		goto unlock;
 	}
 
@@ -2382,7 +2385,11 @@ static int __pkvm_host_donate_guest(struct kvm_vcpu *vcpu, struct list_head *ppa
 unlock:
 	write_unlock(&kvm->mmu_lock);
 
-	return ret;
+	/*
+	 * If a hyp_request was pending, it is handled here and the abort path
+	 * will return 0. The vCPU will have to fault again to retry.
+	 */
+	return ret && res.a1 ? __pkvm_handle_smccc_req(&res, NULL) : ret;
 }
 
 static int pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd, size_t size)
