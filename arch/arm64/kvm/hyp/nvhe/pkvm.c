@@ -912,20 +912,6 @@ static size_t pkvm_get_hyp_vm_size(unsigned int nr_vcpus)
 		size_mul(sizeof(struct pkvm_hyp_vcpu *), nr_vcpus));
 }
 
-static void *map_donated_memory_noclear(void __kern *host_va, size_t size)
-{
-	void *va = kern_hyp_va_host(host_va);
-
-	if (!PAGE_ALIGNED(va))
-		return NULL;
-
-	if (__pkvm_host_donate_hyp(hyp_virt_to_pfn(va),
-				   PAGE_ALIGN(size) >> PAGE_SHIFT))
-		return NULL;
-
-	return va;
-}
-
 static void __unmap_donated_memory(void *va, size_t size)
 {
 	kvm_flush_dcache_to_poc(va, size);
@@ -1132,10 +1118,10 @@ int __pkvm_init_vm(struct kvm *host_kvm, void __kern *pgd_hva)
 		goto err_unpin_kvm;
 	}
 
-	ret = -ENOMEM;
-
-	pgd = map_donated_memory_noclear(pgd_hva, pgd_size);
-	if (!pgd)
+	pgd = kern_hyp_va_host(pgd_hva);
+	ret = __pkvm_host_donate_hyp(hyp_virt_to_pfn(pgd),
+				     PAGE_ALIGN(pgd_size) >> PAGE_SHIFT);
+	if (ret)
 		goto err_free_hyp_vm;
 
 	ret = init_pkvm_hyp_vm(host_kvm, hyp_vm, nr_vcpus, handle, vtcr);

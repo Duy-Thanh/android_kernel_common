@@ -1615,6 +1615,7 @@ static int __pkvm_pgtable_stage2_split(struct kvm_vcpu *vcpu, phys_addr_t ipa, u
 	struct kvm_hyp_memcache *mc = &vcpu->arch.stage2_mc;
 	struct kvm_pgtable *pgt = vcpu->arch.hw_mmu->pgt;
 	struct pkvm_mapping *mapping;
+	struct arm_smccc_res res = { };
 	struct kvm *kvm = vcpu->kvm;
 	struct list_head spares;
 	u64 nr_pages;
@@ -1660,7 +1661,10 @@ static int __pkvm_pgtable_stage2_split(struct kvm_vcpu *vcpu, phys_addr_t ipa, u
 	if (ret)
 		goto unlock_mmu;
 
-	ret = kvm_call_hyp_nvhe(__pkvm_host_split_guest, gpa_to_gfn(ipa), size / PAGE_SIZE);
+	arm_smccc_1_1_hvc(KVM_HOST_SMCCC_FUNC(__pkvm_host_split_guest),
+			  gpa_to_gfn(ipa), size / PAGE_SIZE, &res);
+	WARN_ON(res.a0 != SMCCC_RET_SUCCESS);
+	ret = res.a1;
 	if (ret) {
 		for (int i = 0; i < nr_pages; i++)
 			unpin_user_page(pfn_to_page(mapping->pfn + 1 + i));
@@ -1672,6 +1676,10 @@ static int __pkvm_pgtable_stage2_split(struct kvm_vcpu *vcpu, phys_addr_t ipa, u
 unlock_mmu:
 	write_unlock(&kvm->mmu_lock);
 	pkvm_mapping_free_spares(&spares);
+
+	/* Servicing a hyp request allocates, so it must run outside the mmu_lock. */
+	if (ret && res.a1)
+		ret = __pkvm_handle_smccc_req(&res, NULL);
 
 	return ret;
 }

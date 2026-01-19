@@ -685,7 +685,7 @@ static int hyp_ftrace_sync(bool force_enable, bool force_sync)
 	}
 
 	for_each_funcs_pg(func_pg) {
-		ret = kvm_call_hyp_nvhe(__pkvm_sync_ftrace, (unsigned long)func_pg);
+		ret = pkvm_call_hyp_req(__pkvm_sync_ftrace, (unsigned long)func_pg);
 		if (ret) {
 			if (!enabled)
 				kvm_call_hyp_nvhe(__pkvm_disable_ftrace);
