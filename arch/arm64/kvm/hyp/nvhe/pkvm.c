@@ -1359,7 +1359,7 @@ int __pkvm_finalize_teardown_vm(pkvm_handle_t handle)
 	 */
 	WARN_ON(reclaim_hyp_pool(&hyp_vm->iommu_pool,
 				 &host_kvm->arch.pkvm.teardown_iommu_mc,
-				 INT_MAX) != -ENOMEM);
+				 INT_MAX, true) != -ENOMEM);
 
 	/*
 	 * At this point, the VM has been detached from the VM table and

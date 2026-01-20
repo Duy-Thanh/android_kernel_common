@@ -763,6 +763,7 @@ int refill_hyp_pool(struct hyp_pool *pool, struct kvm_hyp_memcache *host_mc)
 	struct kvm_hyp_memcache tmp = *host_mc;
 	unsigned long order;
 	void *p;
+	int ret;
 
 	while (tmp.nr_pages) {
 		order = FIELD_GET(~PAGE_MASK, tmp.head);
@@ -775,9 +776,12 @@ int refill_hyp_pool(struct hyp_pool *pool, struct kvm_hyp_memcache *host_mc)
 			return -EINVAL;
 		*host_mc = tmp;
 
-		hyp_virt_to_page(p)->order = order;
-		hyp_set_page_refcounted(hyp_virt_to_page(p));
-		hyp_put_page(pool, p);
+		ret = hyp_pool_admit(pool, hyp_virt_to_page(p), order);
+		if (ret) {
+			push_hyp_memcache(host_mc, p, hyp_virt_to_phys, order);
+			WARN_ON(__pkvm_hyp_donate_host(hyp_virt_to_pfn(p), 1 << order));
+			return ret;
+		}
 	}
 
 	return 0;
@@ -786,34 +790,36 @@ int refill_hyp_pool(struct hyp_pool *pool, struct kvm_hyp_memcache *host_mc)
 /*
  * Remove target pages from the pool and put them in a memcache,
  * so the host can reclaim them.
+ *
+ * It is not possible to reclaim pages from the pool range unless:
+ *   * __hyp_pool_set_range_reclaimable()
+ *   * @force is set
  */
-int reclaim_hyp_pool(struct hyp_pool *pool, struct kvm_hyp_memcache *host_mc,
-		     int nr_pages)
+int reclaim_hyp_pool(struct hyp_pool *pool, struct kvm_hyp_memcache *host_mc, int nr_pages,
+		     bool force)
 {
-	struct hyp_page *page;
-	u8 order;
+	u8 order = 0;
 	void *p;
+	int ret;
 
 	while (nr_pages > 0) {
 		p = hyp_alloc_pages(pool, 0);
 		if (!p)
 			return -ENOMEM;
 
-		page = hyp_virt_to_page(p);
-
-		order = page->order;
-		nr_pages -= (1 << order);
-
 		/*
-		 * For a compound page all the tail pages should normally
-		 * have page->order == HYP_NO_ORDER which would need to be
-		 * cleared one by one. But in this instance, the order 0
-		 * allocation above can only return an _external_ compound
-		 * page which is in fact ignored by the buddy logic, and the
-		 * tail pages are never touched.
+		 * Pools with external pages can return higher order allocation
+		 * than requested, so rely on the actual order of the page in
+		 * the reclaim.
 		 */
-		page->refcount = 0;
-		page->order = 0;
+		order = hyp_virt_to_page(p)->order;
+		nr_pages -= 1 << order;
+
+		ret = hyp_pool_reclaim(pool, hyp_virt_to_page(p), order, force);
+		if (ret) {
+			hyp_put_page(pool, p);
+			return ret;
+		}
 
 		push_hyp_memcache(host_mc, p, hyp_virt_to_phys, order);
 		WARN_ON(__pkvm_hyp_donate_host(hyp_virt_to_pfn(p), 1 << order));

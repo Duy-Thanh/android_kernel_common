@@ -410,7 +410,7 @@ void reclaim_pgtable_pages(struct pkvm_hyp_vm *vm, struct kvm_hyp_memcache *mc)
 	kvm_guest_destroy_stage2(vm);
 
 	/* Drain the hyp_pool into the memcache */
-	WARN_ON(reclaim_hyp_pool(&vm->pool, mc, INT_MAX) != -ENOMEM);
+	WARN_ON(reclaim_hyp_pool(&vm->pool, mc, INT_MAX, true) != -ENOMEM);
 }
 
 static enum pkvm_page_state guest_get_page_state(kvm_pte_t pte, u64 addr);
