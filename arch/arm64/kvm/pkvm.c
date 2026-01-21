@@ -67,6 +67,9 @@ phys_addr_t hyp_mem_size;
 extern struct pkvm_device *kvm_nvhe_sym(registered_devices);
 extern u32 kvm_nvhe_sym(registered_devices_nr);
 
+static int __pkvm_hyp_topup_mc(enum pkvm_topup_id id, struct kvm_hyp_memcache *mc);
+static unsigned long pkvm_hyp_reclaim(enum pkvm_topup_id id, unsigned long target);
+
 #ifdef CONFIG_CMA
 static struct cma *host_s2_cma;
 
@@ -86,6 +89,51 @@ int __init pkvm_host_stage2_reserve(void)
 
 	return 0;
 }
+
+static void __init pkvm_host_stage2_drain(void)
+{
+	unsigned long reclaimed = 0;
+
+	if (kvm_nvhe_sym(host_s2_cma_size))
+		reclaimed = pkvm_hyp_reclaim(PKVM_TOPUP_HYP_HOSTS2, ULONG_MAX);
+
+	kvm_info("Shrunk Hyp Reserved memory by %lu MiB\n", reclaimed >> (20 - PAGE_SHIFT));
+}
+
+static void *__host_stage2_alloc(void *mc, unsigned long order)
+{
+	struct page *p = cma_alloc(host_s2_cma, 1, 0, true);
+
+	if (!p)
+		return NULL;
+
+	return page_to_virt(p);
+}
+
+static void __host_stage2_free(void *virt, void *arg, unsigned long order)
+{
+	WARN_ON(!cma_release(host_s2_cma, virt_to_page(virt), 1));
+}
+
+int pkvm_host_stage2_topup(void)
+{
+	struct kvm_hyp_memcache mc;
+	int ret;
+
+	init_hyp_memcache(&mc);
+	ret = __topup_hyp_memcache(&mc, 3, __host_stage2_alloc, kvm_host_pa, NULL, 0);
+	if (ret && !mc.nr_pages)
+		return ret;
+
+	ret = __pkvm_hyp_topup_mc(PKVM_TOPUP_HYP_HOSTS2, &mc);
+	if (ret)
+		__free_hyp_memcache(&mc, __host_stage2_free, kvm_host_va, NULL);
+
+	return WARN_ON_ONCE(ret);
+}
+#else
+static void __host_stage2_free(void *virt, void *arg, unsigned long order) { WARN_ON(1); }
+static void __init pkvm_host_stage2_drain(void) { }
 #endif
 
 static int __init add_hyp_memblock_region(const struct memblock_region *reg)
@@ -333,11 +381,25 @@ again:
 #endif
 }
 
+static int __pkvm_hyp_topup_mc(enum pkvm_topup_id id, struct kvm_hyp_memcache *mc)
+{
+	struct arm_smccc_res res;
+
+	arm_smccc_1_1_hvc(KVM_HOST_SMCCC_FUNC(__pkvm_hyp_topup), id, mc->head,
+			  mc->nr_pages, &res);
+	if (WARN_ON_ONCE(res.a0 != SMCCC_RET_SUCCESS))
+		return -EINVAL;
+
+	mc->head = res.a2;
+	mc->nr_pages = res.a3;
+
+	return res.a1;
+}
+
 int pkvm_hyp_topup_gfp(enum pkvm_topup_id id, unsigned long nr_pages,
 		       unsigned long sz_alloc, gfp_t gfp)
 {
 	struct kvm_hyp_memcache mc;
-	struct arm_smccc_res res;
 	int ret;
 
 	init_hyp_memcache(&mc);
@@ -345,17 +407,7 @@ int pkvm_hyp_topup_gfp(enum pkvm_topup_id id, unsigned long nr_pages,
 	if (ret)
 		goto err;
 
-	arm_smccc_1_1_hvc(KVM_HOST_SMCCC_FUNC(__pkvm_hyp_topup), id, mc.head,
-			  mc.nr_pages, &res);
-	if (WARN_ON_ONCE(res.a0 != SMCCC_RET_SUCCESS)) {
-		ret = -EINVAL;
-		goto err;
-	}
-
-	ret = res.a1;
-	mc.head = res.a2;
-	mc.nr_pages = res.a3;
-
+	ret = __pkvm_hyp_topup_mc(id, &mc);
 err:
 	free_hyp_memcache(&mc);
 	return ret;
@@ -379,7 +431,10 @@ static unsigned long __pkvm_hyp_reclaim(enum pkvm_topup_id id, unsigned long tar
 	init_hyp_memcache(&mc);
 	mc.head = res.a2;
 	mc.nr_pages = reclaimed = res.a3;
-	free_hyp_memcache(&mc);
+	if (id == PKVM_TOPUP_HYP_HOSTS2)
+		__free_hyp_memcache(&mc, __host_stage2_free, kvm_host_va, NULL);
+	else
+		free_hyp_memcache(&mc);
 
 	return reclaimed;
 }
@@ -910,6 +965,8 @@ static int __init finalize_pkvm(void)
 	kmemleak_free_part_phys(hyp_mem_base, hyp_mem_size + kvm_nvhe_sym(host_s2_cma_size));
 
 	kvm_s2_ptdump_host_create_debugfs();
+
+	pkvm_host_stage2_drain();
 
 	ret = pkvm_drop_host_privileges();
 	if (ret) {

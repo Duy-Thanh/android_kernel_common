@@ -116,6 +116,10 @@ int refill_hyp_pool(struct hyp_pool *pool, struct kvm_hyp_memcache *host_mc);
 int reclaim_hyp_pool(struct hyp_pool *pool, struct kvm_hyp_memcache *host_mc,
 		     int nr_pages, bool force);
 
+int host_s2_pool_refill(struct kvm_hyp_memcache *host_mc);
+void host_s2_pool_reclaim(struct kvm_hyp_memcache *host_mc, unsigned long target);
+unsigned long host_s2_pool_reclaimable(void);
+
 int module_change_host_page_prot(u64 pfn, enum kvm_pgtable_prot prot, u64 nr_pages,
 				 bool update_iommu);
 
