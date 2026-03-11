@@ -760,6 +760,13 @@ static int __host_stage2_idmap_locked(phys_addr_t addr, u64 size, enum kvm_pgtab
 	return host_stage2_try(__host_stage2_idmap, addr, addr + size, prot);
 }
 
+static void __host_stage2_idmap_complete(enum kvm_pgtable_prot prot)
+{
+	/* The host lost write access: same erratum as an ownership change. */
+	if ((prot & KVM_PGTABLE_PROT_RW) != KVM_PGTABLE_PROT_RW)
+		pkvm_sme_dvmsync_fw_call();
+}
+
 int host_stage2_idmap_locked(phys_addr_t addr, u64 size, enum kvm_pgtable_prot prot)
 {
 	int ret = __host_stage2_idmap_locked(addr, size, prot);
@@ -767,9 +774,7 @@ int host_stage2_idmap_locked(phys_addr_t addr, u64 size, enum kvm_pgtable_prot p
 	if (ret)
 		return ret;
 
-	/* The host lost write access: same erratum as an ownership change. */
-	if ((prot & KVM_PGTABLE_PROT_RW) != KVM_PGTABLE_PROT_RW)
-		pkvm_sme_dvmsync_fw_call();
+	__host_stage2_idmap_complete(prot);
 
 	return 0;
 }
@@ -791,7 +796,23 @@ static kvm_pte_t host_stage2_encode_annotation(u8 owner_id, u64 meta)
 enum host_set_page_state_flags {
 	HOST_SET_IS_MMIO		= BIT(0),
 	HOST_SET_NO_IOMMU_UPDATE	= BIT(1),
+	HOST_SET_NO_COMPLETE		= BIT(2), /* Skip __host_stage2_set_owner_complete() */
 };
+
+static void __host_stage2_set_owner_complete(u8 owner_id, enum host_set_page_state_flags flags)
+{
+	bool is_memory = !(flags & HOST_SET_IS_MMIO);
+	bool map = owner_id == PKVM_ID_HOST;
+
+	hyp_assert_lock_held(&host_mmu.lock);
+
+	__host_stage2_idmap_complete(map ? default_host_prot(is_memory) : 0);
+
+	if (flags & HOST_SET_NO_IOMMU_UPDATE)
+		return;
+
+	pkvm_iommu_host_stage2_idmap_complete(map);
+}
 
 static int host_stage2_set_owner_metadata_locked(phys_addr_t addr, u64 size,
 						 u8 owner_id, u64 meta,
@@ -821,20 +842,15 @@ static int host_stage2_set_owner_metadata_locked(phys_addr_t addr, u64 size,
 	if (ret)
 		return ret;
 	/*
-	 * After stage2 maintenance has happened, but before the page
-	 * owner has changed.
-	 */
-	pkvm_sme_dvmsync_fw_call();
-	/*
 	 * MMIO ranges have no hyp_vmemmap, so there is no host page
 	 * state to track for them.
 	 */
 	if (is_memory)
 		__host_update_page_state(addr, size, PKVM_NOPAGE | nopage_state);
-	if (!(flags & HOST_SET_NO_IOMMU_UPDATE)) {
+	if (!(flags & HOST_SET_NO_IOMMU_UPDATE))
 		ret = WARN_ON(pkvm_iommu_host_stage2_idmap(addr, addr + size, 0));
-		pkvm_iommu_host_stage2_idmap_complete(false);
-	}
+	if (!(flags & HOST_SET_NO_COMPLETE))
+		__host_stage2_set_owner_complete(owner_id, flags);
 	return ret;
 }
 
@@ -846,16 +862,17 @@ static int __host_stage2_set_owner_locked(phys_addr_t addr, u64 size, u8 owner_i
 
 	switch (owner_id) {
 	case PKVM_ID_HOST:
-		ret = host_stage2_idmap_locked(addr, size, default_host_prot(is_memory));
+		ret = __host_stage2_idmap_locked(addr, size, default_host_prot(is_memory));
 		if (ret)
 			break;
 		/* MMIO has no hyp_vmemmap, so no host page state to track. */
 		if (is_memory)
 			__host_update_page_state(addr, size, PKVM_PAGE_OWNED);
-		if (!(flags & HOST_SET_NO_IOMMU_UPDATE)) {
-			ret = WARN_ON(pkvm_iommu_host_stage2_idmap(addr, addr + size, PKVM_HOST_MEM_PROT));
-			pkvm_iommu_host_stage2_idmap_complete(true);
-		}
+		if (!(flags & HOST_SET_NO_IOMMU_UPDATE))
+			ret = WARN_ON(pkvm_iommu_host_stage2_idmap(addr, addr + size,
+								   PKVM_HOST_MEM_PROT));
+		if (!(flags & HOST_SET_NO_COMPLETE))
+			__host_stage2_set_owner_complete(owner_id, flags);
 		break;
 	case PKVM_ID_HYP:
 	case PKVM_ID_FFA:
@@ -1722,8 +1739,9 @@ int __pkvm_guest_unshare_host(struct pkvm_hyp_vcpu *vcpu, u64 gfn, u64 nr_pages,
 		u64 meta = host_stage2_encode_gfn_meta(vm, gfn + (off >> PAGE_SHIFT));
 
 		WARN_ON(host_stage2_set_owner_metadata_locked(phys + off, granule, PKVM_ID_GUEST,
-							      meta, 0, 0));
+							      meta, 0, HOST_SET_NO_COMPLETE));
 	}
+	__host_stage2_set_owner_complete(PKVM_ID_GUEST, 0);
 	psci_mem_protect_inc(nr_pages);
 	WARN_ON(kvm_pgtable_stage2_map(&vm->pgt, ipa, size, phys,
 				       pkvm_mkstate(KVM_PGTABLE_PROT_RWX, PKVM_PAGE_OWNED),
@@ -2023,17 +2041,16 @@ int __pkvm_host_donate_sglist_hyp(struct pkvm_sglist_page *sglist, size_t nr_pag
 		}
 
 		ret = __host_stage2_set_owner_locked(phys, size, PKVM_ID_HYP,
-						     HOST_SET_NO_IOMMU_UPDATE);
+						     HOST_SET_NO_COMPLETE);
 		if (ret) {
 			pkvm_remove_mappings_locked(__hyp_va(phys), __hyp_va(phys) + size);
 			goto rollback;
 		}
 
-		WARN_ON(pkvm_iommu_host_stage2_idmap(phys, phys + size, 0));
 		__hyp_set_page_state_range(phys, size, PKVM_PAGE_OWNED);
 	}
 
-	pkvm_iommu_host_stage2_idmap_complete(false);
+	__host_stage2_set_owner_complete(PKVM_ID_HYP, 0);
 
 unlock:
 	hyp_unlock_component();
@@ -2049,7 +2066,7 @@ rollback:
 	if (p == 0)
 		goto unlock;
 
-	pkvm_iommu_host_stage2_idmap_complete(false);
+	__host_stage2_set_owner_complete(PKVM_ID_HYP, 0);
 	while (p-- > 0) {
 		phys = hyp_pfn_to_phys(sglist[p].pfn);
 		size = PAGE_SIZE << sglist[p].order;
@@ -2255,8 +2272,10 @@ int __pkvm_host_donate_ffa(u64 pfn, u64 nr_pages)
 	if (ret)
 		goto unlock;
 
+	/* HOST_SET_NO_COMPLETE to skip pkvm_sme_dvmsync_fw_call() */
 	WARN_ON(__host_stage2_set_owner_locked(phys, size, PKVM_ID_FFA,
-					       HOST_SET_NO_IOMMU_UPDATE));
+					       HOST_SET_NO_IOMMU_UPDATE |
+					       HOST_SET_NO_COMPLETE));
 unlock:
 	host_unlock_component();
 	return ret;
@@ -2829,12 +2848,14 @@ int __pkvm_host_donate_sglist_guest(struct pkvm_hyp_vcpu *vcpu)
 			goto rollback;
 
 		meta = host_stage2_encode_gfn_meta(vm, ppage->gfn);
-		ret = host_stage2_set_owner_metadata_locked(phys, size, PKVM_ID_GUEST, meta, 0, 0);
+		ret = host_stage2_set_owner_metadata_locked(phys, size, PKVM_ID_GUEST, meta, 0,
+							    HOST_SET_NO_COMPLETE);
 		if (WARN_ON(ret))
 			goto rollback;
 
 		psci_mem_protect_inc(nr_pages);
 	}
+	__host_stage2_set_owner_complete(PKVM_ID_GUEST, 0);
 
 	for_each_hyp_ppage(ppage) {
 		size = PAGE_SIZE << ppage->order;
@@ -2856,7 +2877,12 @@ unlock:
 	return ret;
 
 rollback:
-	for (undo = next_kvm_hyp_sglist_page(hyp_ppages, NULL, true); undo != ppage;
+	undo = next_kvm_hyp_sglist_page(hyp_ppages, NULL, true);
+	if (undo == ppage)
+		goto unlock;
+
+	__host_stage2_set_owner_complete(PKVM_ID_GUEST, 0);
+	for (; undo != ppage;
 	     undo = next_kvm_hyp_sglist_page(hyp_ppages, undo, true)) {
 		size = PAGE_SIZE << undo->order;
 		phys = hyp_pfn_to_phys(undo->pfn);
