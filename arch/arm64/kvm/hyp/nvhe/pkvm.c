@@ -19,6 +19,7 @@
 
 #include <nvhe/alloc.h>
 #include <nvhe/arm-smccc.h>
+#include <nvhe/errno.h>
 #include <nvhe/ffa.h>
 #include <nvhe/mem_protect.h>
 #include <nvhe/memory.h>
@@ -1443,6 +1444,22 @@ u64 pkvm_request_vcpu_memcache(struct pkvm_hyp_vcpu *hyp_vcpu, bool rewind)
 	return ARM_EXCEPTION_PKVM_HYP_REQ;
 }
 
+u64 pkvm_request_host_s2(struct pkvm_hyp_vcpu *hyp_vcpu, bool rewind)
+{
+	struct pkvm_hyp_req *req = &hyp_vcpu->host_vcpu->arch.pkvm_hyp_req;
+	u64 elr;
+
+	req->type = PKVM_HYP_REQ_MEM_HOST_S2;
+
+	if (rewind) {
+		elr = read_sysreg(elr_el2);
+		elr -= 4;
+		write_sysreg(elr, elr_el2);
+	}
+
+	return ARM_EXCEPTION_PKVM_HYP_REQ;
+}
+
 static bool pkvm_memshare_call(u64 *ret, struct kvm_vcpu *vcpu, u64 *exit_code)
 {
 	struct pkvm_hyp_vcpu *hyp_vcpu;
@@ -1473,6 +1490,9 @@ static bool pkvm_memshare_call(u64 *ret, struct kvm_vcpu *vcpu, u64 *exit_code)
 		goto out_host;
 	case -E2BIG:
 		*exit_code = pkvm_request_split(hyp_vcpu, gfn, 1);
+		goto out_host;
+	case -ENOMEMHOSTS2:
+		*exit_code = pkvm_request_host_s2(hyp_vcpu, true);
 		goto out_host;
 	}
 
@@ -1508,6 +1528,9 @@ static bool pkvm_memunshare_call(u64 *ret, struct kvm_vcpu *vcpu, u64 *exit_code
 		goto out_guest;
 	case -E2BIG:
 		*exit_code = pkvm_request_split(hyp_vcpu, gfn, 1);
+		goto out_host;
+	case -ENOMEMHOSTS2:
+		*exit_code = pkvm_request_host_s2(hyp_vcpu, true);
 		goto out_host;
 	}
 
@@ -1844,8 +1867,15 @@ static bool pkvm_install_ioguard_page(struct pkvm_hyp_vcpu *hyp_vcpu,
 		goto out_guest_err;
 
 	ret = pkvm_refill_memcache(hyp_vcpu);
-	if (ret)
+	switch (ret) {
+	case 0:
+		break;
+	case -ENOMEMHOSTS2:
+		*exit_code = pkvm_request_host_s2(hyp_vcpu, true);
+		return false;
+	default:
 		goto out_guest_err;
+	}
 
 	ret = __pkvm_install_ioguard_page(hyp_vcpu, ipa, nr_pages, &nr_guarded);
 	if (ret == -ENOMEM) {
@@ -1927,10 +1957,16 @@ static bool pkvm_memrelinquish_call(struct pkvm_hyp_vcpu *hyp_vcpu, u64 *exit_co
 		goto out_guest_err;
 
 	ret = __pkvm_guest_relinquish_to_host(hyp_vcpu, ipa, flags, &pa);
-	if (ret == -E2BIG) {
+	switch (ret) {
+	case 0:
+		break;
+	case -E2BIG:
 		*exit_code = pkvm_request_split(hyp_vcpu, hyp_phys_to_pfn(ipa), 1);
 		return false;
-	} else if (ret) {
+	case -ENOMEMHOSTS2:
+		*exit_code = pkvm_request_host_s2(hyp_vcpu, true);
+		return false;
+	default:
 		goto out_guest_err;
 	}
 
@@ -2076,8 +2112,15 @@ bool kvm_handle_pvm_smc64(struct kvm_vcpu *vcpu, u64 *exit_code)
 
 	/* SMC handlers might use the vCPU memcache (GUEST_SMC_NEED_TOPUP) */
 	ret = pkvm_refill_memcache(hyp_vcpu);
-	if (ret)
+	switch (ret) {
+	case 0:
+		break;
+	case -ENOMEMHOSTS2:
+		*exit_code = pkvm_request_host_s2(hyp_vcpu, false);
+		return false;
+	default:
 		goto out_guest_err;
+	}
 
 	memcpy(&regs, &ctxt->regs, sizeof(regs));
 	switch (module_handle_guest_smc(&regs, &res, vm->kvm.arch.pkvm.handle)) {

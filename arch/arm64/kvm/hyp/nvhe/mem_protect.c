@@ -549,8 +549,14 @@ int __pkvm_guest_relinquish_to_host(struct pkvm_hyp_vcpu *vcpu,
 	else
 		hyp_flush_page(phys, PAGE_SIZE);
 
-	WARN_ON(__host_stage2_set_owner_locked(phys, PAGE_SIZE, PKVM_ID_HOST,
-					       HOST_SET_PSCI_MEM_PROTECT));
+	ret = __host_stage2_set_owner_locked(phys, PAGE_SIZE, PKVM_ID_HOST,
+					     HOST_SET_PSCI_MEM_PROTECT);
+	if (ret) {
+		WARN_ON(kvm_pgtable_stage2_map(&vm->pgt, ipa, PAGE_SIZE, phys,
+					       pkvm_mkstate(KVM_PGTABLE_PROT_RWX, PKVM_PAGE_OWNED),
+					       &vcpu->vcpu.arch.stage2_mc, 0));
+		goto end;
+	}
 
 	if (pkvm_ipa_range_has_pvmfw(vm, ipa, ipa + PAGE_SIZE))
 		vm->pvmfw_relinquished = true;
@@ -1798,10 +1804,13 @@ int __pkvm_guest_share_host(struct pkvm_hyp_vcpu *vcpu, u64 gfn, u64 nr_pages, u
 	if (ret)
 		goto unlock;
 
+	ret = __host_set_page_state_range(phys, size, PKVM_PAGE_SHARED_BORROWED);
+	if (ret)
+		goto unlock;
+
 	WARN_ON(kvm_pgtable_stage2_map(&vm->pgt, ipa, size, phys,
 				       pkvm_mkstate(KVM_PGTABLE_PROT_RWX, PKVM_PAGE_SHARED_OWNED),
 				       &vcpu->vcpu.arch.stage2_mc, 0));
-	WARN_ON(__host_set_page_state_range(phys, size, PKVM_PAGE_SHARED_BORROWED));
 	WARN_ON(pkvm_iommu_host_stage2_idmap(phys, phys + size, PKVM_HOST_MEM_PROT));
 	pkvm_iommu_host_stage2_idmap_complete(true);
 	psci_mem_protect_dec(nr_pages);

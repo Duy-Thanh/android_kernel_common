@@ -7,6 +7,7 @@
 #include <kvm/arm_hypercalls.h>
 
 #include <nvhe/alloc.h>
+#include <nvhe/errno.h>
 #include <nvhe/iommu.h>
 #include <nvhe/mem_protect.h>
 #include <nvhe/pkvm.h>
@@ -461,12 +462,23 @@ bool kvm_handle_pviommu_hvc(struct kvm_vcpu *vcpu, u64 *exit_code)
 	u64 iommu_op = smccc_get_arg1(vcpu);
 	struct pkvm_hyp_vcpu *hyp_vcpu = container_of(vcpu, struct pkvm_hyp_vcpu, vcpu);
 	struct pkvm_hyp_vm *vm = pkvm_hyp_vcpu_to_hyp_vm(hyp_vcpu);
+	int ret;
 
 	/*
 	 * Eagerly fill the vm iommu pool to avoid deadlocks from donation path while
 	 * doing IOMMU operations.
 	 */
-	refill_hyp_pool(&vm->iommu_pool, &hyp_vcpu->host_vcpu->arch.iommu_mc);
+	ret = refill_hyp_pool(&vm->iommu_pool, &hyp_vcpu->host_vcpu->arch.iommu_mc);
+	switch (ret) {
+	case 0:
+		break;
+	case -ENOMEMHOSTS2:
+		*exit_code = pkvm_request_host_s2(hyp_vcpu, true);
+		return false;
+	default:
+		goto out_guest_err;
+	}
+
 	/* Set again by the IOMMU code when it needs memory from the host. */
 	hyp_vcpu->host_vcpu->arch.pkvm_hyp_req.type = PKVM_HYP_NO_REQ;
 	switch (iommu_op) {
@@ -484,6 +496,7 @@ bool kvm_handle_pviommu_hvc(struct kvm_vcpu *vcpu, u64 *exit_code)
 		return pkvm_guest_iommu_unmap(hyp_vcpu, exit_code);
 	}
 
+out_guest_err:
 	smccc_set_retval(vcpu, SMCCC_RET_NOT_SUPPORTED, 0, 0, 0);
 	return true;
 }
