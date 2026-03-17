@@ -218,6 +218,16 @@ int kvm_host_prepare_stage2(void *pgt_pool_base)
 	return prepopulate_host_stage2();
 }
 
+enum host_set_page_state_flags {
+	HOST_SET_IS_MMIO		= BIT(0),
+	HOST_SET_NO_IOMMU_UPDATE	= BIT(1),
+	HOST_SET_NO_COMPLETE		= BIT(2), /* Skip __host_stage2_set_owner_complete() */
+	HOST_SET_PSCI_MEM_PROTECT	= BIT(3),
+};
+
+static int __host_stage2_set_owner_locked(phys_addr_t addr, u64 size, u8 owner_id,
+					  enum host_set_page_state_flags flags);
+
 static bool guest_stage2_pte_is_counted(kvm_pte_t pte, u32 level)
 {
 	/*
@@ -458,9 +468,9 @@ int __pkvm_guest_relinquish_to_host(struct pkvm_hyp_vcpu *vcpu,
 		hyp_poison_range(phys, PAGE_SIZE);
 	else
 		hyp_flush_page(phys, PAGE_SIZE);
-	psci_mem_protect_dec(1);
 
-	WARN_ON(host_stage2_set_owner_locked(phys, PAGE_SIZE, PKVM_ID_HOST));
+	WARN_ON(__host_stage2_set_owner_locked(phys, PAGE_SIZE, PKVM_ID_HOST,
+					       HOST_SET_PSCI_MEM_PROTECT));
 
 	if (pkvm_ipa_range_has_pvmfw(vm, ipa, ipa + PAGE_SIZE))
 		vm->pvmfw_relinquished = true;
@@ -793,12 +803,6 @@ static kvm_pte_t host_stage2_encode_annotation(u8 owner_id, u64 meta)
 	       FIELD_PREP(KVM_HOST_DONATION_PTE_EXTRA_MASK, meta);
 }
 
-enum host_set_page_state_flags {
-	HOST_SET_IS_MMIO		= BIT(0),
-	HOST_SET_NO_IOMMU_UPDATE	= BIT(1),
-	HOST_SET_NO_COMPLETE		= BIT(2), /* Skip __host_stage2_set_owner_complete() */
-};
-
 static void __host_stage2_set_owner_complete(u8 owner_id, enum host_set_page_state_flags flags)
 {
 	bool is_memory = !(flags & HOST_SET_IS_MMIO);
@@ -849,6 +853,8 @@ static int host_stage2_set_owner_metadata_locked(phys_addr_t addr, u64 size,
 		__host_update_page_state(addr, size, PKVM_NOPAGE | nopage_state);
 	if (!(flags & HOST_SET_NO_IOMMU_UPDATE))
 		ret = WARN_ON(pkvm_iommu_host_stage2_idmap(addr, addr + size, 0));
+	if (flags & HOST_SET_PSCI_MEM_PROTECT)
+		psci_mem_protect_inc(size >> PAGE_SHIFT);
 	if (!(flags & HOST_SET_NO_COMPLETE))
 		__host_stage2_set_owner_complete(owner_id, flags);
 	return ret;
@@ -871,6 +877,8 @@ static int __host_stage2_set_owner_locked(phys_addr_t addr, u64 size, u8 owner_i
 		if (!(flags & HOST_SET_NO_IOMMU_UPDATE))
 			ret = WARN_ON(pkvm_iommu_host_stage2_idmap(addr, addr + size,
 								   PKVM_HOST_MEM_PROT));
+		if (flags & HOST_SET_PSCI_MEM_PROTECT)
+			psci_mem_protect_dec(size >> PAGE_SHIFT);
 		if (!(flags & HOST_SET_NO_COMPLETE))
 			__host_stage2_set_owner_complete(owner_id, flags);
 		break;
@@ -1739,10 +1747,11 @@ int __pkvm_guest_unshare_host(struct pkvm_hyp_vcpu *vcpu, u64 gfn, u64 nr_pages,
 		u64 meta = host_stage2_encode_gfn_meta(vm, gfn + (off >> PAGE_SHIFT));
 
 		WARN_ON(host_stage2_set_owner_metadata_locked(phys + off, granule, PKVM_ID_GUEST,
-							      meta, 0, HOST_SET_NO_COMPLETE));
+							      meta, 0,
+							      HOST_SET_NO_COMPLETE |
+							      HOST_SET_PSCI_MEM_PROTECT));
 	}
 	__host_stage2_set_owner_complete(PKVM_ID_GUEST, 0);
-	psci_mem_protect_inc(nr_pages);
 	WARN_ON(kvm_pgtable_stage2_map(&vm->pgt, ipa, size, phys,
 				       pkvm_mkstate(KVM_PGTABLE_PROT_RWX, PKVM_PAGE_OWNED),
 				       &vcpu->vcpu.arch.stage2_mc, 0));
@@ -2658,8 +2667,8 @@ int __pkvm_host_force_reclaim_page_guest(phys_addr_t phys)
 		goto unlock_guest;
 
 	hyp_poison_range(phys, size);
-	psci_mem_protect_dec(size >> PAGE_SHIFT);
-	WARN_ON(host_stage2_set_owner_locked(phys, size, PKVM_ID_HOST));
+	WARN_ON(__host_stage2_set_owner_locked(phys, size, PKVM_ID_HOST,
+					       HOST_SET_PSCI_MEM_PROTECT));
 unlock_guest:
 	guest_unlock_component(vm);
 unlock_host:
@@ -2694,7 +2703,6 @@ int __pkvm_host_reclaim_guest(u64 gfn, u64 nr_pages, struct pkvm_hyp_vm *vm)
 	case PKVM_PAGE_OWNED:
 		WARN_ON(__host_check_page_state_range(phys, size, PKVM_NOPAGE));
 		hyp_poison_range(phys, size);
-		psci_mem_protect_dec(size >> PAGE_SHIFT);
 		break;
 	case PKVM_PAGE_SHARED_OWNED:
 		if (__host_check_page_state_range(phys, size, PKVM_PAGE_SHARED_BORROWED)) {
@@ -2713,7 +2721,8 @@ int __pkvm_host_reclaim_guest(u64 gfn, u64 nr_pages, struct pkvm_hyp_vm *vm)
 	/* We could avoid TLB inval, it is done per VMID on the finalize path */
 	WARN_ON(kvm_pgtable_stage2_unmap(&vm->pgt, ipa, size));
 	if (state == PKVM_PAGE_OWNED)
-		WARN_ON(host_stage2_set_owner_locked(phys, size, PKVM_ID_HOST));
+		WARN_ON(__host_stage2_set_owner_locked(phys, size, PKVM_ID_HOST,
+						       HOST_SET_PSCI_MEM_PROTECT));
 
 unlock:
 	guest_unlock_component(vm);
@@ -2776,15 +2785,12 @@ int __pkvm_host_donate_guest(u64 pfn, u64 gfn, u64 nr_pages, struct pkvm_hyp_vcp
 	meta = host_stage2_encode_gfn_meta(vm, gfn);
 	WARN_ON(host_stage2_set_owner_metadata_locked(phys, size,
 						      PKVM_ID_GUEST, meta,
-						      0, 0));
+						      0, HOST_SET_PSCI_MEM_PROTECT));
 
-	psci_mem_protect_inc(size >> PAGE_SHIFT);
 	if (pkvm_ipa_range_has_pvmfw(vm, ipa, ipa + size)) {
 		ret = pkvm_load_pvmfw_pages(vm, ipa, phys, size);
-		if (WARN_ON(ret)) {
-			psci_mem_protect_dec(size >> PAGE_SHIFT);
+		if (WARN_ON(ret))
 			goto unlock;
-		}
 	}
 
 	WARN_ON(kvm_pgtable_stage2_map(&vm->pgt, ipa, size, phys,
@@ -2849,11 +2855,10 @@ int __pkvm_host_donate_sglist_guest(struct pkvm_hyp_vcpu *vcpu)
 
 		meta = host_stage2_encode_gfn_meta(vm, ppage->gfn);
 		ret = host_stage2_set_owner_metadata_locked(phys, size, PKVM_ID_GUEST, meta, 0,
-							    HOST_SET_NO_COMPLETE);
+							    HOST_SET_NO_COMPLETE |
+							    HOST_SET_PSCI_MEM_PROTECT);
 		if (WARN_ON(ret))
 			goto rollback;
-
-		psci_mem_protect_inc(nr_pages);
 	}
 	__host_stage2_set_owner_complete(PKVM_ID_GUEST, 0);
 
@@ -2887,8 +2892,8 @@ rollback:
 		size = PAGE_SIZE << undo->order;
 		phys = hyp_pfn_to_phys(undo->pfn);
 
-		WARN_ON(host_stage2_set_owner_locked(phys, size, PKVM_ID_HOST));
-		psci_mem_protect_dec(size >> PAGE_SHIFT);
+		WARN_ON(__host_stage2_set_owner_locked(phys, size, PKVM_ID_HOST,
+						       HOST_SET_PSCI_MEM_PROTECT));
 	}
 	goto unlock;
 }
