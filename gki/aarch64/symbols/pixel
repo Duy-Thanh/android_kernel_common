@@ -1426,6 +1426,7 @@
   irq_work_sync
   is_midr_in_range_list
   is_vmalloc_addr
+  is_wrapfd_file
   jiffies
   jiffies_to_msecs
   jiffies_to_usecs
@@ -3289,6 +3290,14 @@
   wireless_nlevent_flush
   woken_wake_function
   work_busy
+  wrapfd_acquire_ownership
+  wrapfd_add_listener
+  wrapfd_allow_guests
+  wrapfd_del_listener
+  wrapfd_get_mappable
+  wrapfd_prohibit_guests
+  wrapfd_put_mappable
+  wrapfd_release_ownership
   ww_mutex_lock
   ww_mutex_unlock
   x509_load_certificate_list
