@@ -69,6 +69,7 @@ extern u32 kvm_nvhe_sym(registered_devices_nr);
 
 static int __pkvm_hyp_topup_mc(enum pkvm_topup_id id, struct kvm_hyp_memcache *mc);
 static unsigned long pkvm_hyp_reclaim(enum pkvm_topup_id id, unsigned long target);
+static unsigned long pkvm_hyp_reclaimable(enum pkvm_topup_id id);
 
 static enum {
 	PKVM_HOST_S2_CMA,
@@ -77,18 +78,25 @@ static enum {
 
 #ifdef CONFIG_CMA
 static struct cma *host_s2_cma;
+static size_t host_s2_cma_keep;
 
 static int __init early_kvm_arm_host_s2_cfg(char *arg)
 {
+	char *opt;
+
 	if (!arg)
 		return -EINVAL;
 
-	if (strcmp(arg, "carveout") == 0)
-		host_s2_mode = PKVM_HOST_S2_CARVEOUT;
-	else if (strcmp(arg, "cma") == 0)
-		host_s2_mode = PKVM_HOST_S2_CMA;
-	else
-		return -EINVAL;
+	while ((opt = strsep(&arg, ","))) {
+		if (!strcmp(opt, "carveout"))
+			host_s2_mode = PKVM_HOST_S2_CARVEOUT;
+		else if (!strcmp(opt, "cma"))
+			host_s2_mode = PKVM_HOST_S2_CMA;
+		else if (!strncmp(opt, "keep=", 5))
+			host_s2_cma_keep = memparse(opt + 5, NULL);
+		else
+			return -EINVAL;
+	}
 
 	return 0;
 }
@@ -115,8 +123,22 @@ static void __init pkvm_host_stage2_drain(void)
 {
 	unsigned long reclaimed = 0;
 
-	if (kvm_nvhe_sym(host_s2_cma_size))
-		reclaimed = pkvm_hyp_reclaim(PKVM_TOPUP_HYP_HOSTS2, ULONG_MAX);
+	if (kvm_nvhe_sym(host_s2_cma_size)) {
+		unsigned long max = ULONG_MAX;
+
+		if (host_s2_cma_keep) {
+			unsigned long reclaimable;
+
+			reclaimable = pkvm_hyp_reclaimable(PKVM_TOPUP_HYP_HOSTS2);
+			max = reclaimable - (host_s2_cma_keep >> PAGE_SHIFT);
+			/* overflow */
+			if (max > reclaimable)
+				max = 0;
+		}
+
+		if (max)
+			reclaimed = pkvm_hyp_reclaim(PKVM_TOPUP_HYP_HOSTS2, max);
+	}
 
 	kvm_info("Shrunk Hyp Reserved memory by %lu MiB\n", reclaimed >> (20 - PAGE_SHIFT));
 }
