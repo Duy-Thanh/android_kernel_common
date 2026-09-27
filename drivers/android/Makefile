@@ -9,3 +9,4 @@ obj-$(CONFIG_ANDROID_DEBUG_KINFO)	+= debug_kinfo.o
 obj-$(CONFIG_ANDROID_WRAPFD_LEGACY)	+= wrapfd.o
 obj-y += binder/
 obj-$(CONFIG_ANDROID_WRAPFD) += wrapfd/
+obj-$(CONFIG_ANDROID_WRAPFD_KUNIT_TEST)	+= tests/
