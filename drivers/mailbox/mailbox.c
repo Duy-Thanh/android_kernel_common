@@ -318,6 +318,8 @@ int mbox_flush(struct mbox_chan *chan, unsigned long timeout)
 }
 EXPORT_SYMBOL_GPL(mbox_flush);
 
+static void __mbox_free_channel(struct mbox_chan *chan);
+
 static int __mbox_bind_client(struct mbox_chan *chan, struct mbox_client *cl)
 {
 	struct device *dev = cl->dev;
@@ -346,7 +348,7 @@ static int __mbox_bind_client(struct mbox_chan *chan, struct mbox_client *cl)
 
 		if (ret) {
 			dev_err(dev, "Unable to startup the chan (%d)\n", ret);
-			mbox_free_channel(chan);
+			__mbox_free_channel(chan);
 			return ret;
 		}
 	}
@@ -468,12 +470,7 @@ struct mbox_chan *mbox_request_channel_byname(struct mbox_client *cl,
 }
 EXPORT_SYMBOL_GPL(mbox_request_channel_byname);
 
-/**
- * mbox_free_channel - The client relinquishes control of a mailbox
- *			channel by this call.
- * @chan: The mailbox channel to be freed.
- */
-void mbox_free_channel(struct mbox_chan *chan)
+static void __mbox_free_channel(struct mbox_chan *chan)
 {
 	unsigned long flags;
 
@@ -492,6 +489,18 @@ void mbox_free_channel(struct mbox_chan *chan)
 
 	spin_unlock_irqrestore(&chan->lock, flags);
 	module_put(chan->mbox->dev->driver->owner);
+}
+
+/**
+ * mbox_free_channel - The client relinquishes control of a mailbox
+ *			channel by this call.
+ * @chan: The mailbox channel to be freed.
+ */
+void mbox_free_channel(struct mbox_chan *chan)
+{
+	mutex_lock(&con_mutex);
+	__mbox_free_channel(chan);
+	mutex_unlock(&con_mutex);
 }
 EXPORT_SYMBOL_GPL(mbox_free_channel);
 
@@ -577,7 +586,7 @@ void mbox_controller_unregister(struct mbox_controller *mbox)
 	list_del(&mbox->node);
 
 	for (i = 0; i < mbox->num_chans; i++)
-		mbox_free_channel(&mbox->chans[i]);
+		__mbox_free_channel(&mbox->chans[i]);
 
 	if (mbox->txdone_poll)
 		hrtimer_cancel(&mbox->poll_hrt);
