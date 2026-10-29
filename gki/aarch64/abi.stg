@@ -105284,6 +105284,12 @@ member {
   offset: 320
 }
 member {
+  id: 0x08bcb820
+  name: "dmabuf_count"
+  type_id: 0xd4bacb77
+  offset: 320
+}
+member {
   id: 0x32aa5f08
   name: "dmabuf_info"
   type_id: 0x0ceda834
@@ -105310,6 +105316,12 @@ member {
   name: "dmabufs"
   type_id: 0xd3c80119
   offset: 1664
+}
+member {
+  id: 0x81e2b7a2
+  name: "dmabufs"
+  type_id: 0x070c8f33
+  offset: 192
 }
 member {
   id: 0x3e56d89c
@@ -211666,6 +211678,12 @@ member {
   offset: 576
 }
 member {
+  id: 0xb7ee68b8
+  name: "refcnt"
+  type_id: 0x95bb17a9
+  offset: 128
+}
+member {
   id: 0xb7ee6e1d
   name: "refcnt"
   type_id: 0x95bb17a9
@@ -219836,6 +219854,11 @@ member {
   offset: 832
 }
 member {
+  id: 0x107482c2
+  name: "rss"
+  type_id: 0x3f691753
+}
+member {
   id: 0x10789eb1
   name: "rss"
   type_id: 0x33756485
@@ -219877,6 +219900,12 @@ member {
   id: 0x027688eb
   name: "rss_hwm"
   type_id: 0x33756485
+  offset: 64
+}
+member {
+  id: 0x027a9498
+  name: "rss_hwm"
+  type_id: 0x3f691753
   offset: 64
 }
 member {
@@ -298912,7 +298941,13 @@ struct_union {
   kind: STRUCT
   name: "bindings::bindings_raw::task_dma_buf_info"
   definition {
-    member_id: 0x16c5cb1d
+    bytesize: 48
+    member_id: 0x107482c2
+    member_id: 0x027a9498
+    member_id: 0xb7ee68b8
+    member_id: 0x2d356806
+    member_id: 0x81e2b7a2
+    member_id: 0x08bcb820
   }
 }
 struct_union {
