@@ -7119,8 +7119,8 @@ static int (*kvm_vmx_exit_handlers[])(struct kvm_vcpu *vcpu) = {
 	[EXIT_REASON_PREEMPTION_TIMER]	      = handle_preemption_timer,
 #endif
 	[EXIT_REASON_ENCLS]		      = handle_encls,
-#ifndef __PKVM_HYP__
 	[EXIT_REASON_BUS_LOCK]                = vt_handle_bus_lock_vmexit,
+#ifndef __PKVM_HYP__
 	[EXIT_REASON_NOTIFY]		      = handle_notify,
 	[EXIT_REASON_SEAMCALL]		      = handle_tdx_instruction,
 	[EXIT_REASON_TDCALL]		      = handle_tdx_instruction,
