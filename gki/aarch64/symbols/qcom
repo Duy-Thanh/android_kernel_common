@@ -3101,6 +3101,7 @@
   snd_soc_card_get_kcontrol
   snd_soc_card_jack_new
   snd_soc_component_exit_regmap
+  snd_soc_component_get_kcontrol
   snd_soc_component_init_regmap
   snd_soc_component_read
   snd_soc_component_update_bits
@@ -3313,6 +3314,7 @@
   sysrq_mask
   system_32bit_el0_cpumask
   system_cpucaps
+  system_dfl_wq
   system_freezable_power_efficient_wq
   system_freezable_wq
   system_highpri_wq

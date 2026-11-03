@@ -406678,6 +406678,12 @@ function {
   parameter_id: 0x6720d32f
 }
 function {
+  id: 0x2865513d
+  return_type_id: 0x2b8f13b3
+  parameter_id: 0x116785ed
+  parameter_id: 0x3e10b518
+}
+function {
   id: 0x287ec3b4
   return_type_id: 0x002136b3
   parameter_id: 0x229b7399
@@ -531779,6 +531785,15 @@ elf_symbol {
   full_name: "snd_soc_component_get_jack_type"
 }
 elf_symbol {
+  id: 0xf31b7753
+  name: "snd_soc_component_get_kcontrol"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x8e73b7d7
+  type_id: 0x2865513d
+  full_name: "snd_soc_component_get_kcontrol"
+}
+elf_symbol {
   id: 0x92cb0839
   name: "snd_soc_component_get_pin_status"
   is_defined: true
@@ -535236,6 +535251,15 @@ elf_symbol {
   crc: 0x5912c724
   type_id: 0x607419c2
   full_name: "system_cpucaps"
+}
+elf_symbol {
+  id: 0x634f2511
+  name: "system_dfl_wq"
+  is_defined: true
+  symbol_type: OBJECT
+  crc: 0x571c73d5
+  type_id: 0x18db1c77
+  full_name: "system_dfl_wq"
 }
 elf_symbol {
   id: 0x991b4bfd
@@ -557703,6 +557727,7 @@ interface {
   symbol_id: 0xe2e2b58b
   symbol_id: 0xf7d58a02
   symbol_id: 0x6cdfaabc
+  symbol_id: 0xf31b7753
   symbol_id: 0x92cb0839
   symbol_id: 0x3662091d
   symbol_id: 0xd4ef4fce
@@ -558088,6 +558113,7 @@ interface {
   symbol_id: 0xb6c44fb1
   symbol_id: 0x0efe16de
   symbol_id: 0xe09b400a
+  symbol_id: 0x634f2511
   symbol_id: 0x991b4bfd
   symbol_id: 0xb5701f35
   symbol_id: 0xeeb4dc4c
