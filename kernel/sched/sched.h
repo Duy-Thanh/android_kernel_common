@@ -2518,17 +2518,14 @@ static inline int task_current_donor(struct rq *rq, struct task_struct *p)
 	return rq->donor == p;
 }
 
-static inline bool task_is_blocked(struct task_struct *p)
-{
-	if (!sched_proxy_exec())
-		return false;
-
-	return !!p->blocked_on.lock;
-}
-
 #ifdef CONFIG_SCHED_PROXY_EXEC
+bool task_is_blocked(struct task_struct *p);
 void sched_proxy_block_task(struct rq *rq, struct task_struct *p);
 #else
+static inline bool task_is_blocked(struct task_struct *p)
+{
+	return false;
+}
 static inline void sched_proxy_block_task(struct rq *rq, struct task_struct *p) {}
 #endif
 

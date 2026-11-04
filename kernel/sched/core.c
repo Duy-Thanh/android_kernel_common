@@ -232,6 +232,15 @@ static inline struct task_struct *task_blocked_on_owner(struct task_struct *p)
 {
 	return __blocked_on_owner(&p->blocked_on);
 }
+
+bool task_is_blocked(struct task_struct *p)
+{
+	if (!sched_proxy_exec())
+		return false;
+
+	return !!p->blocked_on.lock;
+}
+EXPORT_SYMBOL_GPL(task_is_blocked);
 #else
 static int __init setup_proxy_exec(char *str)
 {
