@@ -3308,8 +3308,14 @@ retry:
 		/* MCQ mode */
 		if (hba->mcq_enabled) {
 			/* successfully cleared the command, retry if needed */
-			if (ufshcd_clear_cmd(hba, lrbp->task_tag) == 0)
+			if (ufshcd_clear_cmd(hba, lrbp->task_tag) == 0) {
+				if (ufshcd_get_tr_ocs(lrbp, NULL) == OCS_SUCCESS) {
+					time_left = 1;
+					goto retry;
+				}
 				err = -EAGAIN;
+			}
+			try_wait_for_completion(&hba->dev_cmd.complete);
 			return err;
 		}
 
@@ -3384,6 +3390,7 @@ static int ufshcd_issue_dev_cmd(struct ufs_hba *hba, struct ufshcd_lrb *lrbp,
 {
 	int err;
 
+	reinit_completion(&hba->dev_cmd.complete);
 	ufshcd_add_query_upiu_trace(hba, UFS_QUERY_SEND, lrbp->ucd_req_ptr);
 	ufshcd_send_command(hba, tag, hba->dev_cmd_queue);
 	err = ufshcd_wait_for_dev_cmd(hba, lrbp, timeout);
