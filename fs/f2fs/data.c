@@ -4075,12 +4075,20 @@ got_it:
 		if (ipu_force ||
 		    (__is_valid_data_blkaddr(fio.old_blkaddr) &&
 					    need_inplace_update(&fio))) {
+			err = f2fs_encrypt_one_page(&fio);
+			if (err)
+				goto block_done;
+
 			f2fs_put_dnode(&dn);
 			dn_held = false;
 			err = f2fs_inplace_write_data(&fio);
 			trace_f2fs_do_write_data_page(folio, IPU);
-			if (err)
+			if (err) {
+				if (fscrypt_inode_uses_fs_layer_crypto(inode))
+					fscrypt_finalize_bounce_page(
+							&fio.encrypted_page);
 				goto block_done;
+			}
 
 			if (submitted)
 				(*submitted)++;
@@ -4094,6 +4102,10 @@ got_it:
 			goto block_done;
 
 		fio.version = ni.version;
+
+		err = f2fs_encrypt_one_page(&fio);
+		if (err)
+			goto block_done;
 
 		f2fs_outplace_write_data(&dn, &fio);
 		/*
