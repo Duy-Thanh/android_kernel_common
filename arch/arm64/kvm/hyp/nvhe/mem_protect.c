@@ -56,7 +56,11 @@ static void host_s2_pool_reclaim(struct kvm_hyp_memcache *host_mc, int target)
 	if (!host_s2_cma_size)
 		return;
 
-	reclaim_hyp_pool(&host_s2_pool, host_mc, target, false);
+	hyp_spin_lock(&host_mmu.lock);
+	hyp_spin_lock(&pkvm_pgd_lock);
+	reclaim_hyp_pool_locked(&host_s2_pool, host_mc, target, false);
+	hyp_spin_unlock(&pkvm_pgd_lock);
+	hyp_spin_unlock(&host_mmu.lock);
 }
 
 static int host_s2_pool_reclaimable(void)
@@ -1878,11 +1882,14 @@ static int pkvm_hyp_donate_guest(struct pkvm_hyp_vcpu *vcpu, u64 pfn, u64 gfn)
 					      &vcpu->vcpu.arch.stage2_mc, 0));
 }
 
-int __pkvm_hyp_donate_host(u64 pfn, u64 nr_pages)
+int __pkvm_hyp_donate_host_locked(u64 pfn, u64 nr_pages)
 {
 	u64 size, phys = hyp_pfn_to_phys(pfn);
 	u64 virt = (u64)__hyp_va(phys);
 	int ret;
+
+	hyp_assert_lock_held(&host_mmu.lock);
+	hyp_assert_lock_held(&pkvm_pgd_lock);
 
 	if (check_shl_overflow(nr_pages, PAGE_SHIFT, &size))
 		return -EINVAL;
@@ -1890,15 +1897,12 @@ int __pkvm_hyp_donate_host(u64 pfn, u64 nr_pages)
 	if (!pfn_range_is_valid(pfn, nr_pages))
 		return -EINVAL;
 
-	host_lock_component();
-	hyp_lock_component();
-
 	ret = __hyp_check_page_state_range(phys, size, PKVM_PAGE_OWNED);
 	if (ret)
-		goto unlock;
+		return ret;
 	ret = ___host_check_page_state_range(phys, size, PKVM_NOPAGE, 0);
 	if (ret)
-		goto unlock;
+		return ret;
 
 	/* See __pkvm_host_donate_hyp_locked() */
 	if (range_is_memory(phys, phys + size))
@@ -1906,7 +1910,16 @@ int __pkvm_hyp_donate_host(u64 pfn, u64 nr_pages)
 	WARN_ON(kvm_pgtable_hyp_unmap(&pkvm_pgtable, virt, size) != size);
 	WARN_ON(host_stage2_set_owner_locked(phys, size, PKVM_ID_HOST));
 
-unlock:
+	return 0;
+}
+
+int __pkvm_hyp_donate_host(u64 pfn, u64 nr_pages)
+{
+	int ret;
+
+	host_lock_component();
+	hyp_lock_component();
+	ret = __pkvm_hyp_donate_host_locked(pfn, nr_pages);
 	hyp_unlock_component();
 	host_unlock_component();
 

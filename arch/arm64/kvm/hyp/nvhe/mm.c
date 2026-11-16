@@ -753,8 +753,8 @@ int refill_hyp_pool(struct hyp_pool *pool, struct kvm_hyp_memcache *host_mc)
  *   * __hyp_pool_set_range_reclaimable()
  *   * @force is set
  */
-int reclaim_hyp_pool(struct hyp_pool *pool, struct kvm_hyp_memcache *host_mc, int nr_pages,
-		     bool force)
+static int __reclaim_hyp_pool(struct hyp_pool *pool, struct kvm_hyp_memcache *host_mc,
+			      int nr_pages, bool force, bool locked)
 {
 	u8 order = 0;
 	void *p;
@@ -780,8 +780,26 @@ int reclaim_hyp_pool(struct hyp_pool *pool, struct kvm_hyp_memcache *host_mc, in
 		}
 
 		push_hyp_memcache(host_mc, p, hyp_virt_to_phys, order);
-		WARN_ON(__pkvm_hyp_donate_host(hyp_virt_to_pfn(p), 1 << order));
+		if (locked)
+			WARN_ON(__pkvm_hyp_donate_host_locked(hyp_virt_to_pfn(p), 1 << order));
+		else
+			WARN_ON(__pkvm_hyp_donate_host(hyp_virt_to_pfn(p), 1 << order));
 	}
 
 	return 0;
+}
+
+int reclaim_hyp_pool(struct hyp_pool *pool, struct kvm_hyp_memcache *host_mc, int nr_pages,
+		     bool force)
+{
+	return __reclaim_hyp_pool(pool, host_mc, nr_pages, force, false);
+}
+
+int reclaim_hyp_pool_locked(struct hyp_pool *pool, struct kvm_hyp_memcache *host_mc, int nr_pages,
+			    bool force)
+{
+	hyp_assert_lock_held(&host_mmu.lock);
+	hyp_assert_lock_held(&pkvm_pgd_lock);
+
+	return __reclaim_hyp_pool(pool, host_mc, nr_pages, force, true);
 }
