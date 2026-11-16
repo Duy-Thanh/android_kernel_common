@@ -31,11 +31,6 @@
 
 #define F2FS_VERIFY_VER	(1)
 
-static inline loff_t f2fs_verity_metadata_pos(const struct inode *inode)
-{
-	return round_up(inode->i_size, 65536);
-}
-
 /*
  * Read some verity metadata from the inode.  __vfs_read() can't be used because
  * we need to read beyond i_size.
@@ -120,9 +115,6 @@ static int f2fs_begin_enable_verity(struct file *filp)
 {
 	struct inode *inode = file_inode(filp);
 	int err;
-
-	if (f2fs_has_subpage_blocks(F2FS_I_SB(inode)))
-		return -EOPNOTSUPP;
 
 	if (f2fs_verity_in_progress(inode))
 		return -EBUSY;
