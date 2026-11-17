@@ -370,13 +370,6 @@ errors=%s		 Specify f2fs behavior on critical errors. This supports modes:
 			 ====================== =============== =============== ========
 nat_bits		 Enable nat_bits feature to enhance full/empty nat blocks access,
 			 by default it's disabled.
-resizable_tail_secno=%u  Control the number of sections at the tail of the
-			 filesystem reserved for online resizing. Pinned files
-			 will only be allocated within sections 0 to
-			 (MAIN_SECS - resizable_tail_secno) - 1. If set to 0
-			 (default), there is no tail restriction unless running
-			 on a zoned block device where conventional zones are
-			 used.
 ======================== ============================================================
 
 Debugfs Entries
