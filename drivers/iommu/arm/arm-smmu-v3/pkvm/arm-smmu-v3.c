@@ -96,6 +96,7 @@ struct domain_iommu_node {
  * @iommu_list: List of SMMU instances for this domain
  * @list_lock: Protects iommu_list
  * @type: Type of domain (S1, S2)
+ * @init_lock: Protects @type and @pgtable initialization
  * @pgt_lock: Lock for page table
  * @pgtable: io_pgtable instance for this domain
  */
@@ -104,6 +105,7 @@ struct hyp_arm_smmu_v3_domain {
 	struct list_head		iommu_list;
 	hyp_rwlock_t			list_lock;
 	u32				type;
+	hyp_spinlock_t			init_lock;
 	hyp_spinlock_t			pgt_lock;
 	struct io_pgtable		*pgtable;
 };
@@ -716,6 +718,7 @@ static int smmu_alloc_domain(struct kvm_hyp_iommu_domain *domain, int type)
 	 */
 	smmu_domain->domain = domain;
 	smmu_domain->type = type;
+	hyp_spin_lock_init(&smmu_domain->init_lock);
 	hyp_spin_lock_init(&smmu_domain->pgt_lock);
 	domain->priv = (void *)smmu_domain;
 
@@ -1128,6 +1131,7 @@ static int smmu_domain_finalise(struct hyp_arm_smmu_v3_device *smmu,
 	struct io_pgtable_cfg cfg;
 	struct hyp_arm_smmu_v3_domain *smmu_domain = domain->priv;
 	struct arm_lpae_io_pgtable *data;
+	struct io_pgtable *pgtable;
 	bool idmapped = domain->domain_id == KVM_IOMMU_DOMAIN_IDMAP_ID;
 	unsigned long quirks = idmapped ? 0 : IO_PGTABLE_QUIRK_UNMAP_INVAL;
 
@@ -1155,15 +1159,17 @@ static int smmu_domain_finalise(struct hyp_arm_smmu_v3_device *smmu,
 		};
 	}
 
-	hyp_spin_lock(&smmu_domain->pgt_lock);
-	smmu_domain->pgtable = kvm_arm_io_pgtable_alloc(&cfg, domain, &ret);
-	hyp_spin_unlock(&smmu_domain->pgt_lock);
+	pgtable = kvm_arm_io_pgtable_alloc(&cfg, domain, &ret);
 	if (ret)
 		return ret;
 
-	data = io_pgtable_to_data(smmu_domain->pgtable);
+	data = io_pgtable_to_data(pgtable);
 	data->idmapped = idmapped;
-	return ret;
+
+	hyp_spin_lock(&smmu_domain->pgt_lock);
+	smmu_domain->pgtable = pgtable;
+	hyp_spin_unlock(&smmu_domain->pgt_lock);
+	return 0;
 }
 
 static bool smmu_domain_compat(struct hyp_arm_smmu_v3_device *smmu,
@@ -1285,7 +1291,20 @@ static int smmu_attach_dev(struct kvm_hyp_iommu *iommu, struct kvm_hyp_iommu_dom
 	struct hyp_arm_smmu_v3_device *smmu = to_smmu(iommu);
 	struct hyp_arm_smmu_v3_domain *smmu_domain = domain->priv;
 	struct domain_iommu_node *iommu_node = NULL;
-	bool init_idmap = false;
+
+	hyp_spin_lock(&smmu_domain->init_lock);
+	/* Map domain type to an SMMUv3 stage. */
+	ret = smmu_fix_up_domains(smmu, smmu_domain);
+	if (!ret && !smmu_domain->pgtable) {
+		ret = smmu_domain_finalise(smmu, domain);
+		if (!ret && domain->domain_id == KVM_IOMMU_DOMAIN_IDMAP_ID)
+			ret = kvm_iommu_snapshot_host_stage2(domain);
+	} else if (!ret && !smmu_domain_compat(smmu, smmu_domain)) {
+		ret = -EBUSY;
+	}
+	hyp_spin_unlock(&smmu_domain->init_lock);
+	if (ret)
+		return ret;
 
 	hyp_write_lock(&smmu_domain->list_lock);
 	kvm_iommu_lock(iommu);
@@ -1295,16 +1314,7 @@ static int smmu_attach_dev(struct kvm_hyp_iommu *iommu, struct kvm_hyp_iommu_dom
 		goto out_unlock;
 	}
 
-	/* Map domain type to an SMMUv3 stage. */
-	ret = smmu_fix_up_domains(smmu, smmu_domain);
-	if (ret)
-		goto out_unlock;
-
 	if (!smmu_existing_in_domain(smmu, smmu_domain)) {
-		if (!smmu_domain_compat(smmu, smmu_domain)) {
-			ret = -EBUSY;
-			goto out_unlock;
-		}
 		iommu_node = hyp_alloc(sizeof(struct domain_iommu_node));
 		if (!iommu_node) {
 			kvm_iommu_request_hyp_alloc();
@@ -1315,14 +1325,6 @@ static int smmu_attach_dev(struct kvm_hyp_iommu *iommu, struct kvm_hyp_iommu_dom
 		iommu_node->ref = 1;
 	} else {
 		smmu_get_ref_domain(smmu, smmu_domain);
-	}
-
-	if (!smmu_domain->pgtable) {
-		ret = smmu_domain_finalise(smmu, domain);
-		if (ret)
-			goto out_unlock_ref;
-		if (domain->domain_id == KVM_IOMMU_DOMAIN_IDMAP_ID)
-			init_idmap = true;
 	}
 
 	if (smmu_domain->type == KVM_ARM_SMMU_DOMAIN_S2) {
@@ -1369,9 +1371,6 @@ out_unlock_ref:
 out_unlock:
 	kvm_iommu_unlock(iommu);
 	hyp_write_unlock(&smmu_domain->list_lock);
-
-	if (init_idmap)
-		ret = kvm_iommu_snapshot_host_stage2(domain);
 
 	return ret;
 }
