@@ -1229,8 +1229,9 @@ static void smmu_get_ref_domain(struct hyp_arm_smmu_v3_device *smmu,
 	}
 }
 
-static void smmu_put_ref_domain(struct hyp_arm_smmu_v3_device *smmu,
-				struct hyp_arm_smmu_v3_domain *smmu_domain)
+static struct domain_iommu_node * __must_check
+smmu_put_ref_domain(struct hyp_arm_smmu_v3_device *smmu,
+		    struct hyp_arm_smmu_v3_domain *smmu_domain)
 {
 	struct domain_iommu_node *iommu_node, *temp;
 	struct hyp_arm_smmu_v3_device *other;
@@ -1249,11 +1250,13 @@ static void smmu_put_ref_domain(struct hyp_arm_smmu_v3_device *smmu,
 				smmu_inv_domain(smmu, smmu_domain);
 
 				list_del(&iommu_node->list);
-				hyp_free(iommu_node);
+				return iommu_node;
 			}
-			return;
+			return NULL;
 		}
 	}
+
+	return NULL;
 }
 
 static int smmu_fix_up_domains(struct hyp_arm_smmu_v3_device *smmu,
@@ -1290,7 +1293,8 @@ static int smmu_attach_dev(struct kvm_hyp_iommu *iommu, struct kvm_hyp_iommu_dom
 	struct arm_smmu_ste ste = {};
 	struct hyp_arm_smmu_v3_device *smmu = to_smmu(iommu);
 	struct hyp_arm_smmu_v3_domain *smmu_domain = domain->priv;
-	struct domain_iommu_node *iommu_node = NULL;
+	struct domain_iommu_node *iommu_node, *old_node = NULL;
+	bool existing;
 
 	hyp_spin_lock(&smmu_domain->init_lock);
 	/* Map domain type to an SMMUv3 stage. */
@@ -1306,6 +1310,12 @@ static int smmu_attach_dev(struct kvm_hyp_iommu *iommu, struct kvm_hyp_iommu_dom
 	if (ret)
 		return ret;
 
+	iommu_node = hyp_alloc(sizeof(struct domain_iommu_node));
+	if (!iommu_node) {
+		kvm_iommu_request_hyp_alloc();
+		return -ENOMEM;
+	}
+
 	hyp_write_lock(&smmu_domain->list_lock);
 	kvm_iommu_lock(iommu);
 	dst = smmu_get_alloc_ste_ptr(smmu, sid);
@@ -1314,13 +1324,8 @@ static int smmu_attach_dev(struct kvm_hyp_iommu *iommu, struct kvm_hyp_iommu_dom
 		goto out_unlock;
 	}
 
-	if (!smmu_existing_in_domain(smmu, smmu_domain)) {
-		iommu_node = hyp_alloc(sizeof(struct domain_iommu_node));
-		if (!iommu_node) {
-			kvm_iommu_request_hyp_alloc();
-			ret = -ENOMEM;
-			goto out_unlock;
-		}
+	existing = smmu_existing_in_domain(smmu, smmu_domain);
+	if (!existing) {
 		iommu_node->iommu = iommu;
 		iommu_node->ref = 1;
 	} else {
@@ -1362,15 +1367,20 @@ static int smmu_attach_dev(struct kvm_hyp_iommu *iommu, struct kvm_hyp_iommu_dom
 	WARN_ON(ret);
 
 out_unlock_ref:
-	if (iommu_node && ret)
-		hyp_free(iommu_node);
-	else if (iommu_node)
+	if (!existing && !ret) {
 		list_add_tail(&iommu_node->list, &smmu_domain->iommu_list);
-	else if (ret)
-		smmu_put_ref_domain(smmu, smmu_domain);
+		iommu_node = NULL;
+	} else if (existing && ret) {
+		old_node = smmu_put_ref_domain(smmu, smmu_domain);
+	}
 out_unlock:
 	kvm_iommu_unlock(iommu);
 	hyp_write_unlock(&smmu_domain->list_lock);
+
+	if (iommu_node)
+		hyp_free(iommu_node);
+	if (old_node)
+		hyp_free(old_node);
 
 	return ret;
 }
@@ -1382,6 +1392,7 @@ static int smmu_detach_dev(struct kvm_hyp_iommu *iommu, struct kvm_hyp_iommu_dom
 	int i, ret;
 	struct hyp_arm_smmu_v3_device *smmu = to_smmu(iommu);
 	struct hyp_arm_smmu_v3_domain *smmu_domain = domain->priv;
+	struct domain_iommu_node *old_node = NULL;
 	u32 pasid_bits = 0;
 	phys_addr_t cd_table_phys = 0;
 	__le64 *cd_table = NULL, *cd;
@@ -1454,7 +1465,7 @@ static int smmu_detach_dev(struct kvm_hyp_iommu *iommu, struct kvm_hyp_iommu_dom
 			cd[2] = 0;
 			cd[3] = 0;
 			ret = smmu_sync_cd(smmu, cd, sid, pasid);
-			smmu_put_ref_domain(smmu, smmu_domain);
+			old_node = smmu_put_ref_domain(smmu, smmu_domain);
 			goto out_unlock;
 		}
 	} else {
@@ -1475,11 +1486,13 @@ static int smmu_detach_dev(struct kvm_hyp_iommu *iommu, struct kvm_hyp_iommu_dom
 
 	ret = smmu_sync_ste(smmu, dst->data, sid);
 
-	smmu_put_ref_domain(smmu, smmu_domain);
+	old_node = smmu_put_ref_domain(smmu, smmu_domain);
 out_unlock:
 	kvm_iommu_unlock(iommu);
 	hyp_write_unlock(&smmu_domain->list_lock);
 
+	if (old_node)
+		hyp_free(old_node);
 	if (cd_table && pasid == 0 && !ret)
 		smmu_free_cd(cd_table, pasid_bits);
 	return ret;
