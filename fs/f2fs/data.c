@@ -2565,7 +2565,7 @@ next_folio:
 	ffs = NULL;
 	nrpages = folio_nr_pages(folio);
 
-	for (; nrpages; nrpages--, max_nr_pages--) {
+	for (; nrpages; nrpages--) {
 		sector_t block_nr;
 		/*
 		 * Map blocks using the previous result first.
