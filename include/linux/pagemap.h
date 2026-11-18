@@ -928,10 +928,10 @@ extern pgoff_t __folio_swap_cache_index(struct folio *folio);
  *
  * Return: The index (offset in units of pages) of a folio in its file.
  */
-static inline pgoff_t folio_index(struct folio *folio)
+static inline pgoff_t folio_index(const struct folio *folio)
 {
 	if (unlikely(folio_test_swapcache(folio)))
-		return __folio_swap_cache_index(folio);
+		return __folio_swap_cache_index((struct folio *)folio);
 	return folio->index;
 }
 
