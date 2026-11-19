@@ -461,7 +461,9 @@
   devm_clk_hw_register
   devm_clk_put
   devm_devfreq_add_device
+  devm_devfreq_register_notifier
   devm_devfreq_remove_device
+  devm_devfreq_unregister_notifier
   devm_device_add_group
   devm_drm_bridge_add
   __devm_drm_bridge_alloc
@@ -2785,6 +2787,7 @@
   __traceiter_cma_alloc_finish
   __traceiter_cma_alloc_start
   __traceiter_cpu_idle
+  __traceiter_devfreq_frequency
   __traceiter_device_pm_callback_end
   __traceiter_device_pm_callback_start
   __traceiter_gpu_mem_total
@@ -2951,6 +2954,7 @@
   __tracepoint_cma_alloc_finish
   __tracepoint_cma_alloc_start
   __tracepoint_cpu_idle
+  __tracepoint_devfreq_frequency
   __tracepoint_device_pm_callback_end
   __tracepoint_device_pm_callback_start
   __tracepoint_gpu_mem_total
