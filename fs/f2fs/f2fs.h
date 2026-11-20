@@ -1372,6 +1372,7 @@ struct f2fs_io_info {
 	struct writeback_control *io_wbc; /* writeback control */
 	struct f2fs_cached_block *cache_entry;
 	struct bio **bio;		/* bio for ipu */
+	struct inode *inode;		/* inode */
 	sector_t *last_block;		/* last block number in bio */
 };
 
