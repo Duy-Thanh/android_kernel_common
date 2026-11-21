@@ -177,18 +177,6 @@ enum blkzone_allocation_policy {
 	BLKZONE_ALLOC_PRIOR_CONV,	/* Prioritize writing to conventional zones */
 };
 
-enum f2fs_lock_name {
-	LOCK_NAME_NONE,
-	LOCK_NAME_CP_RWSEM,
-	LOCK_NAME_NODE_CHANGE,
-	LOCK_NAME_NODE_WRITE,
-	LOCK_NAME_GC_LOCK,
-	LOCK_NAME_CP_GLOBAL,
-	LOCK_NAME_IO_RWSEM,
-	LOCK_NAME_NAT_TREE_LOCK,
-	LOCK_NAME_MAX,
-};
-
 enum bggc_io_aware_policy {
 	AWARE_ALL_IO,		/* skip background GC if there is any kind of pending IO */
 	AWARE_READ_IO,		/* skip background GC if there is pending read IO */
@@ -201,6 +189,18 @@ enum device_allocation_policy {
 	ALLOCATE_FORWARD_FROM_HINT,
 };
 
+enum f2fs_lock_name {
+	LOCK_NAME_NONE,
+	LOCK_NAME_CP_RWSEM,
+	LOCK_NAME_NODE_CHANGE,
+	LOCK_NAME_NODE_WRITE,
+	LOCK_NAME_GC_LOCK,
+	LOCK_NAME_CP_GLOBAL,
+	LOCK_NAME_IO_RWSEM,
+	LOCK_NAME_NAT_TREE_LOCK,
+	LOCK_NAME_MAX,
+};
+
 enum f2fs_timeout_type {
 	TIMEOUT_TYPE_NONE,
 	TIMEOUT_TYPE_RUNNING,
@@ -209,6 +209,7 @@ enum f2fs_timeout_type {
 	TIMEOUT_TYPE_RUNNABLE,
 	TIMEOUT_TYPE_MAX,
 };
+
 /*
  * An implementation of an rwsem that is explicitly unfair to readers. This
  * prevents priority inversion when a low-priority reader acquires the read lock
@@ -1595,12 +1596,6 @@ enum {
 	TOTAL_CALL = FOREGROUND,
 };
 
-/* a threshold of maximum elapsed time in critical region to print tracepoint */
-#define MAX_LOCK_ELAPSED_TIME		500
-
-#define F2FS_DEFAULT_TASK_PRIORITY		(DEFAULT_PRIO)
-#define F2FS_CRITICAL_TASK_PRIORITY		NICE_TO_PRIO(0)
-
 enum f2fs_lookup_mode {
 	LOOKUP_PERF,
 	LOOKUP_COMPAT,
@@ -1615,6 +1610,12 @@ enum node_type {
 	NODE_TYPE_NON_INODE,
 	NODE_TYPE_NON_IXNODE,	/* non inode and xnode */
 };
+
+/* a threshold of maximum elapsed time in critical region to print tracepoint */
+#define MAX_LOCK_ELAPSED_TIME		500
+
+#define F2FS_DEFAULT_TASK_PRIORITY		(DEFAULT_PRIO)
+#define F2FS_CRITICAL_TASK_PRIORITY		NICE_TO_PRIO(0)
 
 static inline int f2fs_test_bit(unsigned int nr, char *addr);
 static inline void f2fs_set_bit(unsigned int nr, char *addr);

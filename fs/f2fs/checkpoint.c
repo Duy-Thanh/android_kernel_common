@@ -241,12 +241,6 @@ void _trace_android_rvh_f2fs_down_read(wait_queue_head_t *read_waiters,
 }
 EXPORT_SYMBOL_GPL(_trace_android_rvh_f2fs_down_read);
 
-void f2fs_fault_report(struct super_block *sb, unsigned int err_code,
-			const char *func, unsigned int data)
-{
-	trace_f2fs_fault_report(sb, err_code, func, data);
-}
-
 /*
  * We guarantee no failure on the returned cache.
  */

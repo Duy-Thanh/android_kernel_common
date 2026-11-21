@@ -479,7 +479,8 @@ void f2fs_printk(struct f2fs_sb_info *sbi, bool limit_rate,
 			printk("%c%cF2FS-fs: %pV\n",
 				KERN_SOH_ASCII, level, &vaf);
 
-	trace_android_vh_f2fs_printk(sbi ? sbi->s_flag : 0, &vaf, level, limit_rate);
+	if (sbi)
+		trace_android_vh_f2fs_printk(sbi->s_flag, &vaf, level, limit_rate);
 
 	va_end(args);
 }
@@ -2802,8 +2803,8 @@ static int f2fs_enable_checkpoint(struct f2fs_sb_info *sbi)
 	int retry = MAX_FLUSH_RETRY_COUNT;
 	long long start, writeback, end;
 	int ret;
-	long long skipped_write, dirty_data;
 	struct f2fs_lock_context lc;
+	long long skipped_write, dirty_data;
 
 	f2fs_info(sbi, "f2fs_enable_checkpoint() starts, meta: %lld, node: %lld, data: %lld",
 					get_nr_caches(sbi, F2FS_DIRTY_META),
@@ -5014,6 +5015,12 @@ static void f2fs_handle_critical_error(struct f2fs_sb_info *sbi,
 	 */
 }
 
+void f2fs_fault_report(struct super_block *sb, unsigned int err_code,
+			const char *func, unsigned int data)
+{
+	trace_f2fs_fault_report(sb, err_code, func, data);
+}
+
 void f2fs_stop_checkpoint(struct f2fs_sb_info *sbi, bool end_io,
 						unsigned char reason)
 {
@@ -5712,9 +5719,9 @@ reset_checkpoint:
 	f2fs_update_time(sbi, REQ_TIME);
 	clear_sbi_flag(sbi, SBI_CP_DISABLED_QUICK);
 
-	f2fs_restore_device_alias(sbi);
-
 	cleancache_init_fs(sb);
+
+	f2fs_restore_device_alias(sbi);
 
 	sbi->pm_nb.notifier_call = f2fs_pm_notifier;
 	register_pm_notifier(&sbi->pm_nb);

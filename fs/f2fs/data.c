@@ -481,7 +481,7 @@ static void f2fs_write_end_bio(struct bio *bio)
 		sub_cache_counts(sbi, type, nr_blocks);
 
 		/*
-		 * we should access sbi before end_page_writeback() to
+		 * we should access sbi before folio_end_writeback() to
 		 * avoid racing w/ kill_f2fs_super()
 		 */
 		if (type == F2FS_WB_CP_DATA && !get_nr_caches(sbi, type) &&
@@ -5306,6 +5306,11 @@ static int prepare_write_begin(struct f2fs_sb_info *sbi,
 	if (f2fs_has_inline_data(inode)) {
 		if (pos + len > MAX_INLINE_DATA(inode))
 			flag = F2FS_GET_BLOCK_DEFAULT;
+		/*
+		 * it needs to cover FI_DATA_EXIST and inline data update w/
+		 * node_change, otherwise concurrent checkpoint may persist
+		 * inline data only w/o F2FS_DATA_EXIST.
+		 */
 		f2fs_map_lock(sbi, &lc, flag);
 		locked = true;
 	} else if ((pos & PAGE_MASK) >= i_size_read(inode)) {
