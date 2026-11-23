@@ -62,6 +62,7 @@
 #include <trace/hooks/mm.h>
 
 #include "internal.h"
+#include "p3s/mmap.h"
 #include <linux/p3s_user_pages.h>
 
 EXPORT_TRACEPOINT_SYMBOL_GPL(vm_unmapped_area);
@@ -722,6 +723,7 @@ generic_get_unmapped_area(struct file *filp, unsigned long addr,
 
 	if (addr) {
 		addr = PAGE_ALIGN(addr);
+		addr = p3s_mmap_hint(filp, addr, pgoff, flags);
 		vma = find_vma_prev(mm, addr, &prev);
 		if (mmap_end - len >= addr && addr >= mmap_min_addr &&
 		    (!vma || addr + len <= vm_start_gap(vma)) &&
@@ -735,6 +737,7 @@ generic_get_unmapped_area(struct file *filp, unsigned long addr,
 	info.start_gap = stack_guard_placement(vm_flags);
 	if (filp && is_file_hugepages(filp))
 		info.align_mask = huge_page_mask_align(filp);
+	p3s_set_mmap_align(&info, filp, pgoff, flags);
 	return vm_unmapped_area(&info);
 }
 
@@ -773,6 +776,7 @@ generic_get_unmapped_area_topdown(struct file *filp, unsigned long addr,
 	/* requesting a specific address */
 	if (addr) {
 		addr = PAGE_ALIGN(addr);
+		addr = p3s_mmap_hint(filp, addr, pgoff, flags);
 		vma = find_vma_prev(mm, addr, &prev);
 		if (mmap_end - len >= addr && addr >= mmap_min_addr &&
 				(!vma || addr + len <= vm_start_gap(vma)) &&
@@ -787,6 +791,7 @@ generic_get_unmapped_area_topdown(struct file *filp, unsigned long addr,
 	info.start_gap = stack_guard_placement(vm_flags);
 	if (filp && is_file_hugepages(filp))
 		info.align_mask = huge_page_mask_align(filp);
+	p3s_set_mmap_align(&info, filp, pgoff, flags);
 	addr = vm_unmapped_area(&info);
 
 	/*
