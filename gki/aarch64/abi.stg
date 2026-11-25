@@ -461930,6 +461930,15 @@ elf_symbol {
   full_name: "__traceiter_android_vh_mmc_gpio_cd_irqt"
 }
 elf_symbol {
+  id: 0x90bb61fb
+  name: "__traceiter_android_vh_mmc_sd_init_card"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x73e01a0e
+  type_id: 0x9b6e1777
+  full_name: "__traceiter_android_vh_mmc_sd_init_card"
+}
+elf_symbol {
   id: 0x5612c9d1
   name: "__traceiter_android_vh_mmput"
   is_defined: true
@@ -470919,6 +470928,15 @@ elf_symbol {
   crc: 0x7c5aa8a7
   type_id: 0x18ccbd2c
   full_name: "__tracepoint_android_vh_mmc_gpio_cd_irqt"
+}
+elf_symbol {
+  id: 0xc6f2794d
+  name: "__tracepoint_android_vh_mmc_sd_init_card"
+  is_defined: true
+  symbol_type: OBJECT
+  crc: 0x7c5aa8a7
+  type_id: 0x18ccbd2c
+  full_name: "__tracepoint_android_vh_mmc_sd_init_card"
 }
 elf_symbol {
   id: 0x41c8d09b
@@ -550215,6 +550233,7 @@ interface {
   symbol_id: 0xb6126b05
   symbol_id: 0x6ac4216b
   symbol_id: 0xabd010ba
+  symbol_id: 0x90bb61fb
   symbol_id: 0x5612c9d1
   symbol_id: 0xa77effd1
   symbol_id: 0x453eac0d
@@ -551214,6 +551233,7 @@ interface {
   symbol_id: 0xa1c3d037
   symbol_id: 0xb9d48f4d
   symbol_id: 0x9e78b2f8
+  symbol_id: 0xc6f2794d
   symbol_id: 0x41c8d09b
   symbol_id: 0xe2ad11db
   symbol_id: 0x633b21b3
