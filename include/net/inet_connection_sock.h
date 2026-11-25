@@ -143,6 +143,20 @@ struct inet_connection_sock {
 #define ICSK_CA_PRIV_SIZE      (13 * sizeof(u64))
 };
 
+
+static inline unsigned char
+inet_csk_unhashed_state(const struct inet_connection_sock *icsk)
+{
+	return (unsigned char)icsk->android_kabi_reserved1;
+}
+
+static inline void
+inet_csk_set_unhashed_state(struct inet_connection_sock *icsk,
+			    unsigned char state)
+{
+	icsk->android_kabi_reserved1 = state;
+}
+
 #define ICSK_TIME_RETRANS	1	/* Retransmit timer */
 #define ICSK_TIME_DACK		2	/* Delayed ack timer */
 #define ICSK_TIME_PROBE0	3	/* Zero window probe timer */
