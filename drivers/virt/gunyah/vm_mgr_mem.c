@@ -877,6 +877,7 @@ EXPORT_SYMBOL_GPL(gunyah_reclaim_fw_parcel);
  *
  * Use ULONG_MAX as the end_gfn to share all the bindings of the VM
  * provided enough space for parcels is present.
+ * Bindings which already have a parcel are skipped.
  * Caller is responsible to free the parcels when parcels are done
  * being used.
  */
@@ -886,7 +887,7 @@ int gunyah_share_range_as_parcels(struct gunyah_vm *ghvm, u64 start_gfn,
 	struct gunyah_vm_binding *b;
 	unsigned long gfn = start_gfn;
 	u32 count = 0, n;
-	int ret, ret_err;
+	int ret = 0, ret_err;
 
 	/* Find the number of parcels needed to be created within the requested range*/
 	n = gunyah_count_bindings(ghvm, start_gfn, end_gfn);
@@ -898,6 +899,9 @@ int gunyah_share_range_as_parcels(struct gunyah_vm *ghvm, u64 start_gfn,
 	mt_for_each(&ghvm->bindings, b, gfn, end_gfn) {
 		u64 parcel_start = b->guest_phys_addr >> PAGE_SHIFT;
 		u64 parcel_pages = b->size >> PAGE_SHIFT;
+
+		if (b->vm_parcel)
+			continue;
 
 		if (count >= n) {
 			ret = -EAGAIN;
