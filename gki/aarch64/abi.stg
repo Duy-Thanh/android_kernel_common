@@ -16934,6 +16934,11 @@ pointer_reference {
   pointee_type_id: 0xa406f9d2
 }
 pointer_reference {
+  id: 0x2393cd3a
+  kind: POINTER
+  pointee_type_id: 0xa40fd275
+}
+pointer_reference {
   id: 0x23947191
   kind: POINTER
   pointee_type_id: 0xa41120db
@@ -28259,6 +28264,11 @@ pointer_reference {
   pointee_type_id: 0x97f9278b
 }
 pointer_reference {
+  id: 0x2f6ec5b1
+  kind: POINTER
+  pointee_type_id: 0x97fbf05a
+}
+pointer_reference {
   id: 0x2f6ef74a
   kind: POINTER
   pointee_type_id: 0x97fb3bb6
@@ -29077,6 +29087,11 @@ pointer_reference {
   id: 0x2fd86c98
   kind: POINTER
   pointee_type_id: 0x952154fc
+}
+pointer_reference {
+  id: 0x2fda8051
+  kind: POINTER
+  pointee_type_id: 0x952ae7d8
 }
 pointer_reference {
   id: 0x2fdb05a5
@@ -33197,6 +33212,11 @@ pointer_reference {
   id: 0x369da151
   kind: POINTER
   pointee_type_id: 0xf03663da
+}
+pointer_reference {
+  id: 0x369e6d38
+  kind: POINTER
+  pointee_type_id: 0xf039527d
 }
 pointer_reference {
   id: 0x36a41f54
@@ -44977,6 +44997,11 @@ qualified {
   id: 0xf02f20a3
   qualifier: CONST
   qualified_type_id: 0xb0fb3405
+}
+qualified {
+  id: 0xf039527d
+  qualifier: CONST
+  qualified_type_id: 0xb0a2ff7c
 }
 qualified {
   id: 0xf07d78f3
@@ -199669,6 +199694,12 @@ member {
   offset: 128
 }
 member {
+  id: 0xf5012013
+  name: "post_mem_reclaim"
+  type_id: 0x2f6ec5b1
+  offset: 64
+}
+member {
   id: 0xeadd3a6b
   name: "post_modify"
   type_id: 0x0f0e74c9
@@ -200481,6 +200512,12 @@ member {
   offset: 64
 }
 member {
+  id: 0x006e30db
+  name: "pre_demand_page"
+  type_id: 0x2fda8051
+  offset: 128
+}
+member {
   id: 0x8bc610a5
   name: "pre_doit"
   type_id: 0x2e4d7ab6
@@ -200525,6 +200562,11 @@ member {
   id: 0x3e4803e6
   name: "pre_init"
   type_id: 0x0d4a6a9f
+}
+member {
+  id: 0x40790a3e
+  name: "pre_mem_share"
+  type_id: 0x2f6ec5b1
 }
 member {
   id: 0x82f8eaf9
@@ -213988,6 +214030,12 @@ member {
   name: "release_data"
   type_id: 0x18bd6530
   offset: 8064
+}
+member {
+  id: 0x4ad3016e
+  name: "release_demand_page"
+  type_id: 0x2fda8051
+  offset: 192
 }
 member {
   id: 0x8f7df8f4
@@ -323335,6 +323383,18 @@ struct_union {
   }
 }
 struct_union {
+  id: 0xb0a2ff7c
+  kind: STRUCT
+  name: "gunyah_rm_platform_ops"
+  definition {
+    bytesize: 32
+    member_id: 0x40790a3e
+    member_id: 0xf5012013
+    member_id: 0x006e30db
+    member_id: 0x4ad3016e
+  }
+}
+struct_union {
   id: 0x7396f317
   kind: STRUCT
   name: "gunyah_vcpu"
@@ -375827,6 +375887,40 @@ enumeration {
   }
 }
 enumeration {
+  id: 0x6bae2b2d
+  name: "gunyah_pagetable_access"
+  definition {
+    underlying_type_id: 0x4585663f
+    enumerator {
+      name: "GUNYAH_PAGETABLE_ACCESS_NONE"
+    }
+    enumerator {
+      name: "GUNYAH_PAGETABLE_ACCESS_X"
+      value: 1
+    }
+    enumerator {
+      name: "GUNYAH_PAGETABLE_ACCESS_W"
+      value: 2
+    }
+    enumerator {
+      name: "GUNYAH_PAGETABLE_ACCESS_R"
+      value: 4
+    }
+    enumerator {
+      name: "GUNYAH_PAGETABLE_ACCESS_RX"
+      value: 5
+    }
+    enumerator {
+      name: "GUNYAH_PAGETABLE_ACCESS_RW"
+      value: 6
+    }
+    enumerator {
+      name: "GUNYAH_PAGETABLE_ACCESS_RWX"
+      value: 7
+    }
+  }
+}
+enumeration {
   id: 0xcf5622d5
   name: "gunyah_resource_type"
   definition {
@@ -403602,6 +403696,11 @@ function {
   parameter_id: 0x0eb4c1f9
 }
 function {
+  id: 0x1d3fcadd
+  return_type_id: 0x48b5725f
+  parameter_id: 0x369e6d38
+}
+function {
   id: 0x1d404c08
   return_type_id: 0x48b5725f
   parameter_id: 0x3760766d
@@ -415532,6 +415631,11 @@ function {
   parameter_id: 0x03cf5188
 }
 function {
+  id: 0x90277861
+  return_type_id: 0x6720d32f
+  parameter_id: 0x369e6d38
+}
+function {
   id: 0x90283e6b
   return_type_id: 0x6720d32f
   parameter_id: 0x30cfc1c2
@@ -423325,6 +423429,14 @@ function {
   parameter_id: 0x0b27dc43
 }
 function {
+  id: 0x952ae7d8
+  return_type_id: 0x6720d32f
+  parameter_id: 0x2bd57104
+  parameter_id: 0x914dbfdc
+  parameter_id: 0x6bae2b2d
+  parameter_id: 0x2170d06d
+}
+function {
   id: 0x952cf00a
   return_type_id: 0x6720d32f
   parameter_id: 0x246dc7d4
@@ -425779,6 +425891,12 @@ function {
   return_type_id: 0x6720d32f
   parameter_id: 0x29d29128
   parameter_id: 0x038de60c
+}
+function {
+  id: 0x97fbf05a
+  return_type_id: 0x6720d32f
+  parameter_id: 0x2bd57104
+  parameter_id: 0x2393cd3a
 }
 function {
   id: 0x97fd990e
@@ -500334,6 +500452,24 @@ elf_symbol {
   full_name: "gunyah_rm_notifier_unregister"
 }
 elf_symbol {
+  id: 0xa98cae95
+  name: "gunyah_rm_register_platform_ops"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x1b7170df
+  type_id: 0x90277861
+  full_name: "gunyah_rm_register_platform_ops"
+}
+elf_symbol {
+  id: 0xf2f73cdf
+  name: "gunyah_rm_unregister_platform_ops"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xb7ba8daa
+  type_id: 0x1d3fcadd
+  full_name: "gunyah_rm_unregister_platform_ops"
+}
+elf_symbol {
   id: 0x374c4449
   name: "gunyah_vm_get"
   is_defined: true
@@ -554235,6 +554371,8 @@ interface {
   symbol_id: 0x4d0b0bed
   symbol_id: 0xe099f453
   symbol_id: 0x49a546ba
+  symbol_id: 0xa98cae95
+  symbol_id: 0xf2f73cdf
   symbol_id: 0x374c4449
   symbol_id: 0x46a9be93
   symbol_id: 0x57f86533
