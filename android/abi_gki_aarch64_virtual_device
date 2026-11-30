@@ -832,6 +832,7 @@
   dmabuf_page_pool_create
   dmabuf_page_pool_destroy
   dmabuf_page_pool_free
+  dma_buf_put
   dma_heap_add
   dma_heap_get_dev
   dma_heap_get_name
