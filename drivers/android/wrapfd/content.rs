@@ -14,6 +14,7 @@ use kernel::{
     prelude::*,
     sync::{Arc, Completion, Mutex},
     types::ARef,
+    warn_on,
 };
 
 #[pin_data]
@@ -350,16 +351,17 @@ impl ContentListeners {
             guard.state
         {
             if current!().pid() == notify_task_pid {
-                if Arc::ptr_eq(active_listener, listener) {
-                    // We are being called from within the `on_content_release` callback, the
-                    // particulars of our `notify_listeners` implementation guarantee that we
-                    // won't touch `ops` or `param` again, so it's safe to free them.
-                    return Ok(());
-                } else {
+                // TODO: Use warn_on_once!() when it becomes available.
+                if warn_on!(!Arc::ptr_eq(active_listener, listener)) {
                     // Calls from within `on_content_release` may only remove the listener
                     // associated with that callback.
                     return Err(EINVAL);
                 }
+
+                // We are being called from within the `on_content_release` callback, the
+                // particulars of our `notify_listeners` implementation guarantee that we
+                // won't touch `ops` or `param` again, so it's safe to free them.
+                return Ok(());
             }
         }
 
