@@ -1122,18 +1122,13 @@ static int __do_ffa_mem_xfer(const u64 func_id,
 					     temp_reg, ffa_desc_buf.len - offset,
 					     transfer);
 		if (!ret) {
-			/* Re-adjust the size of the transfer after painting with PAs */
-			if (temp_reg->addr_range_cnt > reg->addr_range_cnt) {
-				u32 extra_sz = (temp_reg->addr_range_cnt - reg->addr_range_cnt) *
-					sizeof(struct ffa_mem_region_addr_range);
-				fraglen += extra_sz;
-				len += extra_sz;
-
-				nr_ranges = reg->addr_range_cnt = temp_reg->addr_range_cnt;
-			}
+			/* Size the transfer to the ranges painted with PAs */
+			nr_ranges = reg->addr_range_cnt = temp_reg->addr_range_cnt;
+			fraglen = len = checked_offset +
+				nr_ranges * sizeof(struct ffa_mem_region_addr_range);
 
 			memcpy(reg->constituents, temp_reg->constituents,
-			       temp_reg->addr_range_cnt * sizeof(struct ffa_mem_region_addr_range));
+			       nr_ranges * sizeof(struct ffa_mem_region_addr_range));
 		}
 	} else
 		ret = ffa_host_share_ranges(reg->constituents, nr_ranges, is_lend);
