@@ -1874,25 +1874,23 @@ int kvm_dying_guest_reclaim_ffa_resources(struct pkvm_hyp_vm *vm)
 		return 0;
 
 	hyp_spin_lock(&kvm_ffa_hyp_lock);
-	if (!ffa_buf->tx && !ffa_buf->rx)
-		goto unlock;
-
-	if (list_empty(&ffa_buf->xfer_list)) {
-		/* XXX - needs an explicit rxtx unmap call ? */
-		if (ffa_buf->tx) {
-			WARN_ON(__pkvm_guest_unshare_hyp_page(vm, ffa_buf->tx_ipa));
-			ffa_buf->tx = NULL;
-		}
-		if (ffa_buf->rx) {
-			WARN_ON(__pkvm_guest_unshare_hyp_page(vm, ffa_buf->rx_ipa));
-			ffa_buf->rx = NULL;
-		}
+	/* Transfers can outlive the mailbox: reclaim them first. */
+	if (!list_empty(&ffa_buf->xfer_list)) {
+		transfer = list_first_entry(&ffa_buf->xfer_list, typeof(*transfer), node);
+		kvm_guest_try_reclaim_transfer(transfer, vm);
+		ret = -EAGAIN;
 		goto unlock;
 	}
 
-	transfer = list_first_entry(&ffa_buf->xfer_list, typeof(*transfer), node);
-	kvm_guest_try_reclaim_transfer(transfer, vm);
-	ret = -EAGAIN;
+	/* XXX - needs an explicit rxtx unmap call ? */
+	if (ffa_buf->tx) {
+		WARN_ON(__pkvm_guest_unshare_hyp_page(vm, ffa_buf->tx_ipa));
+		ffa_buf->tx = NULL;
+	}
+	if (ffa_buf->rx) {
+		WARN_ON(__pkvm_guest_unshare_hyp_page(vm, ffa_buf->rx_ipa));
+		ffa_buf->rx = NULL;
+	}
 
 unlock:
 	hyp_spin_unlock(&kvm_ffa_hyp_lock);
