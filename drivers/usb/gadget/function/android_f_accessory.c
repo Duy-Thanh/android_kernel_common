@@ -940,6 +940,11 @@ static ssize_t acc_read(struct file *fp, char __user *buf,
 		return -ENODEV;
 	}
 
+	if (!count) {
+		spin_unlock_irq(&dev->lock);
+		return 0;
+	}
+
 	/* we will block until we're online and rx_req is available */
 	pr_debug("waiting for online\n");
 	ret = wait_event_interruptible_lock_irq(dev->read_wq,
@@ -995,9 +1000,11 @@ requeue_req:
 		r = -EIO;
 		goto done;
 	}
-	data_length = count;
-	data_length += maxp - 1;
-	data_length -= data_length % maxp;
+	/*
+	 * Round transfer length up to a multiple of maxpacket size so the UDC
+	 * accepts full packets, clamped to BULK_BUFFER_SIZE.
+	 */
+	data_length = min_t(size_t, roundup(count, maxp), BULK_BUFFER_SIZE);
 	req = dev->rx_req[0];
 	req->length = data_length;
 	rx_epoch = dev->rx_epoch;
@@ -1048,8 +1055,14 @@ copy_data:
 	if (READ_ONCE(dev->online) && !READ_ONCE(dev->disconnected) &&
 	    req->status == 0) {
 		/* If we got a 0-len packet, throw it back and try again. */
-		if (req->actual == 0)
+		if (req->actual == 0) {
+			if (signal_pending(current)) {
+				r = -ERESTARTSYS;
+				goto done;
+			}
+			cond_resched();
 			goto requeue_req;
+		}
 
 		pr_debug("rx %p %u\n", req, req->actual);
 		xfer = (req->actual < count) ? req->actual : count;
@@ -1075,8 +1088,9 @@ static ssize_t acc_write(struct file *fp, const char __user *buf,
 {
 	struct acc_dev *dev = fp->private_data;
 	struct usb_request *req = NULL;
-	ssize_t r = count;
+	ssize_t written = 0;
 	unsigned int xfer;
+	int err = 0;
 	int ret;
 
 	spin_lock_irq(&dev->lock);
@@ -1084,6 +1098,10 @@ static ssize_t acc_write(struct file *fp, const char __user *buf,
 		spin_unlock_irq(&dev->lock);
 		pr_debug("disconnected or not online\n");
 		return -ENODEV;
+	}
+	if (!count) {
+		spin_unlock_irq(&dev->lock);
+		return 0;
 	}
 	dev->tx_req_busy++;
 	spin_unlock_irq(&dev->lock);
@@ -1097,13 +1115,13 @@ static ssize_t acc_write(struct file *fp, const char __user *buf,
 			!list_empty(&dev->tx_idle), dev->lock);
 		if (ret < 0) {
 			spin_unlock_irq(&dev->lock);
-			r = ret;
+			err = ret;
 			break;
 		}
 		if (!dev->online || dev->disconnected) {
 			spin_unlock_irq(&dev->lock);
 			pr_debug("dev->error\n");
-			r = -EIO;
+			err = -EIO;
 			break;
 		}
 		req = list_first_entry(&dev->tx_idle, struct usb_request, list);
@@ -1112,7 +1130,7 @@ static ssize_t acc_write(struct file *fp, const char __user *buf,
 
 		xfer = min_t(size_t, count, BULK_BUFFER_SIZE);
 		if (copy_from_user(req->buf, buf, xfer)) {
-			r = -EFAULT;
+			err = -EFAULT;
 			break;
 		}
 
@@ -1122,7 +1140,7 @@ static ssize_t acc_write(struct file *fp, const char __user *buf,
 		    !dev->ep_in || !dev->ep_in->maxpacket) {
 			spin_unlock(&dev->lock);
 			spin_unlock_irq(&dev->ep_lock);
-			r = -EIO;
+			err = -EIO;
 			break;
 		}
 		/*
@@ -1142,12 +1160,13 @@ static ssize_t acc_write(struct file *fp, const char __user *buf,
 			dev->tx_in_flight--;
 			spin_unlock_irq(&dev->lock);
 			pr_debug("xfer error %d\n", ret);
-			r = -EIO;
+			err = -EIO;
 			break;
 		}
 
 		buf += xfer;
 		count -= xfer;
+		written += xfer;
 
 		/* zero this so we don't try to free it on error exit */
 		req = NULL;
@@ -1160,8 +1179,8 @@ static ssize_t acc_write(struct file *fp, const char __user *buf,
 	spin_unlock_irq(&dev->lock);
 	wake_up(&dev->write_wq);
 
-	pr_debug("returning %zd\n", r);
-	return r;
+	pr_debug("returning %zd\n", written ? written : (ssize_t)err);
+	return written ? written : err;
 }
 
 static long acc_ioctl(struct file *fp, unsigned int code, unsigned long value)
