@@ -144,6 +144,9 @@ struct acc_dev {
 
 	/* set under dev->lock when instance teardown begins */
 	bool cleanup;
+
+	/* set under dev->lock while embedded usb_function is allocated */
+	bool func_allocated;
 };
 
 static struct usb_interface_descriptor acc_interface_desc = {
@@ -1630,6 +1633,7 @@ static void acc_free_inst(struct usb_function_instance *fi)
 	fi_acc = to_fi_acc(fi);
 	kfree(fi_acc->name);
 	acc_cleanup();
+	kfree(fi_acc);
 }
 
 static struct usb_function_instance *acc_alloc_inst(void)
@@ -1657,6 +1661,11 @@ static struct usb_function_instance *acc_alloc_inst(void)
 static void acc_free(struct usb_function *f)
 {
 	struct acc_dev *dev = func_to_dev(f);
+	unsigned long flags;
+
+	spin_lock_irqsave(&dev->lock, flags);
+	dev->func_allocated = false;
+	spin_unlock_irqrestore(&dev->lock, flags);
 
 	put_acc_dev(dev);
 }
@@ -1876,7 +1885,26 @@ static int acc_setup(struct usb_function *f,
 static struct usb_function *acc_alloc(struct usb_function_instance *fi)
 {
 	struct acc_dev *dev = get_acc_dev();
+	unsigned long flags;
 
+	if (!dev)
+		return ERR_PTR(-ENODEV);
+
+	spin_lock_irqsave(&dev->lock, flags);
+	if (dev->cleanup) {
+		spin_unlock_irqrestore(&dev->lock, flags);
+		put_acc_dev(dev);
+		return ERR_PTR(-ENODEV);
+	}
+	if (dev->func_allocated) {
+		spin_unlock_irqrestore(&dev->lock, flags);
+		put_acc_dev(dev);
+		return ERR_PTR(-EBUSY);
+	}
+	dev->func_allocated = true;
+	spin_unlock_irqrestore(&dev->lock, flags);
+
+	memset(&dev->function, 0, sizeof(dev->function));
 	dev->function.name = "accessory";
 	dev->function.strings = acc_strings;
 	dev->function.fs_descriptors = fs_acc_descs;
