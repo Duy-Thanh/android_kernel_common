@@ -20,6 +20,7 @@
 #include <linux/mman.h>
 #include <linux/moduleparam.h>
 #include <linux/pagemap.h>
+#include <linux/personality.h>
 #include <linux/poll.h>
 #include <linux/scatterlist.h>
 #include <linux/seq_file.h>
@@ -1416,6 +1417,38 @@ static int wrap_mmap(struct file *file, struct vm_area_struct *vma)
 		make_rdonly = !!(vma->vm_flags & VM_MAYWRITE);
 	}
 
+	/*
+	 * wrapfds are not meant to be executable. PROT_EXEC can be set explicitly by the caller,
+	 * implicitly in do_mmap() if the process' personality contains the READ_IMPLIES_EXEC flag,
+	 * or both.
+	 *
+	 * On kernel versions 6.15+ SB_I_NOEXEC is set on the anonymous inode superblock via
+	 * commit 1ed95281c0c7 ("anon_inode: raise SB_I_NODEV and SB_I_NOEXEC"). So, the
+	 * READ_IMPLIES_EXEC flag does not set PROT_EXEC, and if the caller requests it, mmap()
+	 * fails with errno set to EPERM. This is only necessary for kernels that do not set
+	 * SB_I_NOEXEC on the anonymous inode superblock, so anything prior to 6.15.
+	 *
+	 * To emulate that as closely as possible, if the process' personality flags contains
+	 * READ_IMPLIES_EXEC, and prot contains PROT_READ, then assume it contains PROT_EXEC because
+	 * it was set implicitly--even if the caller set it themselves--and clear the corresponding
+	 * VM_EXEC flag, as well as VM_MAYEXEC to prevent upgrades via mprotect().
+	 *
+	 * Otherwise, the caller set PROT_EXEC explicitly, and that is rejected with errno set to
+	 * EPERM.
+	 *
+	 * The catch is that callers with the READ_IMPLIES_EXEC personality flag that explicitly
+	 * request PROT_EXEC will succeed, but their mappings will not be executable.
+	 */
+	if ((current->personality & READ_IMPLIES_EXEC) && (vma->vm_flags & VM_READ)) {
+		vma->vm_flags &= ~VM_EXEC;
+		vma_set_page_prot(vma);
+	}
+
+	if (vma->vm_flags & VM_EXEC) {
+		ret = -EPERM;
+		goto put_ctx;
+	}
+
 	if (content->ops->mmap_prepare) {
 		ret = content->ops->mmap_prepare(content, vma);
 		if (ret) {
@@ -1462,6 +1495,13 @@ unlock:
 		vma->vm_flags &= ~VM_MAYWRITE;
 	}
 	vma->vm_flags |= VM_DONTCOPY;
+
+	if (vma->vm_flags & VM_EXEC) {
+		pr_warn("wrapfd content cannot be mapped as executable\n");
+		ret = -EPERM;
+		goto err_free_mapping;
+	}
+	vma->vm_flags &= ~VM_MAYEXEC;
 
 	spin_lock(&ctx->lock);
 	mapping->content_vm_ops = vma->vm_ops;
