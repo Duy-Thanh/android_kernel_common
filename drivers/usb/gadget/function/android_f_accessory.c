@@ -624,7 +624,12 @@ static void acc_complete_send_hid_event(struct usb_ep *ep,
 		return;
 	}
 
-	hid_input_report(hid->hid, HID_INPUT_REPORT, req->buf, length, 1);
+	if (length < USB_COMP_EP0_BUFSIZ)
+		memset((u8 *)req->buf + length, 0,
+		       USB_COMP_EP0_BUFSIZ - length);
+
+	hid_safe_input_report(hid->hid, HID_INPUT_REPORT, req->buf,
+			      USB_COMP_EP0_BUFSIZ, length, 1);
 
 	spin_lock_irqsave(&dev->lock, flags);
 	if (--hid->busy == 0 && hid->dead) {
@@ -643,8 +648,7 @@ static int acc_hid_parse(struct hid_device *hid)
 {
 	struct acc_hid_dev *hdev = hid->driver_data;
 
-	hid_parse_report(hid, hdev->report_desc, hdev->report_desc_len);
-	return 0;
+	return hid_parse_report(hid, hdev->report_desc, hdev->report_desc_len);
 }
 
 // Required by the hid_ll_driver, so do nothing.
