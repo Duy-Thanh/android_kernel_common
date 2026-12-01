@@ -5544,6 +5544,11 @@ pointer_reference {
   pointee_type_id: 0x192c4a2b
 }
 pointer_reference {
+  id: 0x0cdbe727
+  kind: POINTER
+  pointee_type_id: 0x192f7a01
+}
+pointer_reference {
   id: 0x0ce07e73
   kind: POINTER
   pointee_type_id: 0x19c11f53
@@ -8949,6 +8954,11 @@ pointer_reference {
   pointee_type_id: 0x1603f977
 }
 pointer_reference {
+  id: 0x0f127062
+  kind: POINTER
+  pointee_type_id: 0x16092714
+}
+pointer_reference {
   id: 0x0f12d1e7
   kind: POINTER
   pointee_type_id: 0x160ba102
@@ -10377,6 +10387,11 @@ pointer_reference {
   id: 0x10673339
   kind: POINTER
   pointee_type_id: 0x6bdc2a7a
+}
+pointer_reference {
+  id: 0x10682497
+  kind: POINTER
+  pointee_type_id: 0x6be074c0
 }
 pointer_reference {
   id: 0x106a082a
@@ -16429,6 +16444,11 @@ pointer_reference {
   pointee_type_id: 0xadad1e92
 }
 pointer_reference {
+  id: 0x21ff2197
+  kind: POINTER
+  pointee_type_id: 0xadbc60c1
+}
+pointer_reference {
   id: 0x2208f89a
   kind: POINTER
   pointee_type_id: 0xa26304f7
@@ -16912,6 +16932,11 @@ pointer_reference {
   id: 0x239187d3
   kind: POINTER
   pointee_type_id: 0xa406f9d2
+}
+pointer_reference {
+  id: 0x2393cd3a
+  kind: POINTER
+  pointee_type_id: 0xa40fd275
 }
 pointer_reference {
   id: 0x23947191
@@ -17942,6 +17967,11 @@ pointer_reference {
   id: 0x26dba3a7
   kind: POINTER
   pointee_type_id: 0xb12e6800
+}
+pointer_reference {
+  id: 0x26dcae49
+  kind: POINTER
+  pointee_type_id: 0xb1325fba
 }
 pointer_reference {
   id: 0x26df7325
@@ -28234,6 +28264,11 @@ pointer_reference {
   pointee_type_id: 0x97f9278b
 }
 pointer_reference {
+  id: 0x2f6ec5b1
+  kind: POINTER
+  pointee_type_id: 0x97fbf05a
+}
+pointer_reference {
   id: 0x2f6ef74a
   kind: POINTER
   pointee_type_id: 0x97fb3bb6
@@ -28584,6 +28619,11 @@ pointer_reference {
   pointee_type_id: 0x9436e95e
 }
 pointer_reference {
+  id: 0x2f9dcb88
+  kind: POINTER
+  pointee_type_id: 0x9437c8bd
+}
+pointer_reference {
   id: 0x2f9e5474
   kind: POINTER
   pointee_type_id: 0x9439b74e
@@ -28612,6 +28652,11 @@ pointer_reference {
   id: 0x2fa0c176
   kind: POINTER
   pointee_type_id: 0x94c3e345
+}
+pointer_reference {
+  id: 0x2fa2447e
+  kind: POINTER
+  pointee_type_id: 0x94c9f765
 }
 pointer_reference {
   id: 0x2fa300bc
@@ -29044,6 +29089,11 @@ pointer_reference {
   pointee_type_id: 0x952154fc
 }
 pointer_reference {
+  id: 0x2fda8051
+  kind: POINTER
+  pointee_type_id: 0x952ae7d8
+}
+pointer_reference {
   id: 0x2fdb05a5
   kind: POINTER
   pointee_type_id: 0x952cf00a
@@ -29207,6 +29257,11 @@ pointer_reference {
   id: 0x2ff71c8a
   kind: POINTER
   pointee_type_id: 0x959c94b6
+}
+pointer_reference {
+  id: 0x2ff74da4
+  kind: POINTER
+  pointee_type_id: 0x959dd00f
 }
 pointer_reference {
   id: 0x2ff754b4
@@ -29877,6 +29932,11 @@ pointer_reference {
   id: 0x31114896
   kind: POINTER
   pointee_type_id: 0xee05c4c5
+}
+pointer_reference {
+  id: 0x31152844
+  kind: POINTER
+  pointee_type_id: 0xee14478c
 }
 pointer_reference {
   id: 0x3116d11e
@@ -32734,6 +32794,11 @@ pointer_reference {
   pointee_type_id: 0xfd1fa64f
 }
 pointer_reference {
+  id: 0x35d8e623
+  kind: POINTER
+  pointee_type_id: 0xfd237e10
+}
+pointer_reference {
   id: 0x35dabb98
   kind: POINTER
   pointee_type_id: 0xfd2a08ff
@@ -33147,6 +33212,11 @@ pointer_reference {
   id: 0x369da151
   kind: POINTER
   pointee_type_id: 0xf03663da
+}
+pointer_reference {
+  id: 0x369e6d38
+  kind: POINTER
+  pointee_type_id: 0xf039527d
 }
 pointer_reference {
   id: 0x36a41f54
@@ -36274,6 +36344,11 @@ pointer_reference {
   pointee_type_id: 0xda465d46
 }
 pointer_reference {
+  id: 0x3c03a9da
+  kind: POINTER
+  pointee_type_id: 0xda4e41f5
+}
+pointer_reference {
   id: 0x3c04a29e
   kind: POINTER
   pointee_type_id: 0xda526ce5
@@ -36722,6 +36797,11 @@ pointer_reference {
   id: 0x3cd81844
   kind: POINTER
   pointee_type_id: 0xd920878f
+}
+pointer_reference {
+  id: 0x3cd992e5
+  kind: POINTER
+  pointee_type_id: 0xd926ad09
 }
 pointer_reference {
   id: 0x3cdda08b
@@ -38272,6 +38352,11 @@ pointer_reference {
   id: 0x3f8f206d
   kind: POINTER
   pointee_type_id: 0xd47c672a
+}
+pointer_reference {
+  id: 0x3f8ff614
+  kind: POINTER
+  pointee_type_id: 0xd47f3ecd
 }
 pointer_reference {
   id: 0x3f9286b5
@@ -42969,6 +43054,11 @@ qualified {
   qualified_type_id: 0x21b62a20
 }
 qualified {
+  id: 0xd47f3ecd
+  qualifier: CONST
+  qualified_type_id: 0x21bb4dbd
+}
+qualified {
   id: 0xd4846363
   qualifier: CONST
   qualified_type_id: 0x22563b05
@@ -43259,6 +43349,11 @@ qualified {
   qualified_type_id: 0x14637955
 }
 qualified {
+  id: 0xd926ad09
+  qualifier: CONST
+  qualified_type_id: 0x14dd02ac
+}
+qualified {
   id: 0xd93664b2
   qualifier: CONST
   qualified_type_id: 0x149e2442
@@ -43332,6 +43427,11 @@ qualified {
   id: 0xda465d46
   qualifier: CONST
   qualified_type_id: 0x195ec392
+}
+qualified {
+  id: 0xda4e41f5
+  qualifier: CONST
+  qualified_type_id: 0x197eb15e
 }
 qualified {
   id: 0xda526ce5
@@ -44899,6 +44999,11 @@ qualified {
   qualified_type_id: 0xb0fb3405
 }
 qualified {
+  id: 0xf039527d
+  qualifier: CONST
+  qualified_type_id: 0xb0a2ff7c
+}
+qualified {
   id: 0xf07d78f3
   qualifier: CONST
   qualified_type_id: 0xb1b25547
@@ -45702,6 +45807,11 @@ qualified {
   id: 0xfd198fe8
   qualifier: CONST
   qualified_type_id: 0x8421892b
+}
+qualified {
+  id: 0xfd237e10
+  qualifier: CONST
+  qualified_type_id: 0x84ca4ec8
 }
 qualified {
   id: 0xfd2a08ff
@@ -48738,6 +48848,11 @@ array {
   id: 0x8d8091e6
   number_of_elements: 640
   element_type_id: 0xe03de1c1
+}
+array {
+  id: 0x8d8f70e1
+  number_of_elements: 6
+  element_type_id: 0xb0b88d26
 }
 array {
   id: 0x8dcc9654
@@ -63342,6 +63457,12 @@ member {
   offset: 18944
 }
 member {
+  id: 0xc0593835
+  name: "accessed"
+  type_id: 0x0f388b6d
+  offset: 128
+}
+member {
   id: 0x6311fd99
   name: "accessory"
   type_id: 0x22c6e8be
@@ -64606,6 +64727,12 @@ member {
   name: "add_cells"
   type_id: 0x2c38cb62
   offset: 7360
+}
+member {
+  id: 0xcc514c0b
+  name: "add_cfs"
+  type_id: 0x31152844
+  offset: 128
 }
 member {
   id: 0xc5890632
@@ -72127,6 +72254,12 @@ member {
   offset: 72
 }
 member {
+  id: 0x9c0148e2
+  name: "bar"
+  type_id: 0x8d8f70e1
+  offset: 7424
+}
+member {
   id: 0x9c04e294
   name: "bar"
   type_id: 0x882df5b5
@@ -74026,6 +74159,11 @@ member {
   name: "binary"
   type_id: 0x7bf61b84
   offset: 192
+}
+member {
+  id: 0x6d11b5dc
+  name: "bind"
+  type_id: 0x2f9dcb88
 }
 member {
   id: 0x6d11bee8
@@ -78231,6 +78369,12 @@ member {
   name: "bus_mA"
   type_id: 0xc93e017b
   offset: 11136
+}
+member {
+  id: 0x6e0ff2d5
+  name: "bus_master_enable"
+  type_id: 0x2f9dcb88
+  offset: 256
 }
 member {
   id: 0xcb67ce90
@@ -92077,6 +92221,11 @@ member {
   name: "create_wq"
   type_id: 0x39a6dca1
   offset: 4928
+}
+member {
+  id: 0xced3c130
+  name: "cred"
+  type_id: 0x30650ba6
 }
 member {
   id: 0xced3c28a
@@ -106856,6 +107005,12 @@ member {
   offset: 1088
 }
 member {
+  id: 0xd45ef884
+  name: "driver"
+  type_id: 0x10682497
+  offset: 9536
+}
+member {
   id: 0xd464c7d1
   name: "driver"
   type_id: 0x2a52de6b
@@ -106920,6 +107075,12 @@ member {
   name: "driver"
   type_id: 0xe3de788c
   offset: 576
+}
+member {
+  id: 0xd4ad45aa
+  name: "driver"
+  type_id: 0xe3de788c
+  offset: 128
 }
 member {
   id: 0xd4ad468f
@@ -111469,6 +111630,12 @@ member {
   offset: 32
 }
 member {
+  id: 0x208997e7
+  name: "end_write"
+  type_id: 0x0f127062
+  offset: 192
+}
+member {
   id: 0x304129ef
   name: "endianness"
   type_id: 0x4585663f
@@ -112406,6 +112573,12 @@ member {
   offset: 352
 }
 member {
+  id: 0x39f28b58
+  name: "epc"
+  type_id: 0x17a37c1c
+  offset: 9408
+}
+member {
   id: 0x39f28b61
   name: "epc"
   type_id: 0x17a37c1c
@@ -112416,10 +112589,33 @@ member {
   type_id: 0x11fbe01a
 }
 member {
+  id: 0xf45f3e6f
+  name: "epc_deinit"
+  type_id: 0x0cdbe727
+  offset: 64
+}
+member {
+  id: 0xbe8bf8ac
+  name: "epc_init"
+  type_id: 0x2f9dcb88
+}
+member {
   id: 0x232cfe44
   name: "epf_bar"
   type_id: 0xa80ed513
   offset: 832
+}
+member {
+  id: 0xeb0beba2
+  name: "epf_group"
+  type_id: 0xd3c80119
+  offset: 1664
+}
+member {
+  id: 0x3165906e
+  name: "epf_pf"
+  type_id: 0x26dcae49
+  offset: 9472
 }
 member {
   id: 0xa2f9568c
@@ -113713,6 +113909,12 @@ member {
   name: "event_nr"
   type_id: 0x74d29cf1
   offset: 3456
+}
+member {
+  id: 0x6ef060d5
+  name: "event_ops"
+  type_id: 0x3c03a9da
+  offset: 12672
 }
 member {
   id: 0x5d544191
@@ -126439,6 +126641,12 @@ member {
   type_id: 0xedf277ba
 }
 member {
+  id: 0x8e3d6ae8
+  name: "func_no"
+  type_id: 0x295c7202
+  offset: 9376
+}
+member {
   id: 0x23c05968
   name: "func_proto_unreliable"
   type_id: 0x6d7f5ff6
@@ -130932,6 +131140,12 @@ member {
   offset: 2688
 }
 member {
+  id: 0xd3a0c02c
+  name: "group"
+  type_id: 0x32c156ea
+  offset: 12352
+}
+member {
   id: 0xd3a0cd06
   name: "group"
   type_id: 0x32c156ea
@@ -133613,6 +133827,12 @@ member {
   name: "header"
   type_id: 0x34544a3f
   offset: 192
+}
+member {
+  id: 0xef392dcc
+  name: "header"
+  type_id: 0x15f235fd
+  offset: 7360
 }
 member {
   id: 0xef42e319
@@ -138616,6 +138836,12 @@ member {
   offset: 256
 }
 member {
+  id: 0xcc10aff9
+  name: "id"
+  type_id: 0x3f8ff614
+  offset: 9600
+}
+member {
   id: 0xcc1134ed
   name: "id"
   type_id: 0x3e10b518
@@ -139544,6 +139770,12 @@ member {
   name: "id_table"
   type_id: 0x38040a6c
   offset: 64
+}
+member {
+  id: 0xc4fc4efb
+  name: "id_table"
+  type_id: 0x3f8ff614
+  offset: 1792
 }
 member {
   id: 0xc4fcce2a
@@ -148013,6 +148245,12 @@ member {
   offset: 1184
 }
 member {
+  id: 0x1c859ed0
+  name: "is_bound"
+  type_id: 0x4585663f
+  offset: 12416
+}
+member {
   id: 0x8b933b4a
   name: "is_bound"
   type_id: 0x6d7f5ff6
@@ -148887,6 +149125,12 @@ member {
   name: "is_vbus_vsafe0v"
   type_id: 0x36afd129
   offset: 1408
+}
+member {
+  id: 0xe340c4f0
+  name: "is_vf"
+  type_id: 0x4585663f
+  offset: 12448
 }
 member {
   id: 0x8572d99a
@@ -155538,6 +155782,12 @@ member {
   offset: 384
 }
 member {
+  id: 0xfad1d252
+  name: "link_down"
+  type_id: 0x2f9dcb88
+  offset: 192
+}
+member {
   id: 0xfaf17b39
   name: "link_down"
   type_id: 0x0f3dfb90
@@ -155792,6 +156042,12 @@ member {
   offset: 640
 }
 member {
+  id: 0x89c06521
+  name: "link_up"
+  type_id: 0x2f9dcb88
+  offset: 128
+}
+member {
   id: 0x89c1d237
   name: "link_up"
   type_id: 0x2e23b4b1
@@ -155990,6 +156246,12 @@ member {
   name: "list"
   type_id: 0xd3c80119
   offset: 45824
+}
+member {
+  id: 0x7c00e36d
+  name: "list"
+  type_id: 0xd3c80119
+  offset: 9664
 }
 member {
   id: 0x7c00e44a
@@ -157919,6 +158181,12 @@ member {
   name: "lock"
   type_id: 0xa7c362b0
   offset: 128
+}
+member {
+  id: 0x2d4b37e1
+  name: "lock"
+  type_id: 0xa7c362b0
+  offset: 9792
 }
 member {
   id: 0x2d4b38e1
@@ -172139,6 +172407,12 @@ member {
   offset: 64
 }
 member {
+  id: 0x49eebbdf
+  name: "msi_interrupts"
+  type_id: 0x295c7202
+  offset: 9344
+}
+member {
   id: 0x5748ad6d
   name: "msi_irq"
   type_id: 0xfdf6bcd9
@@ -172245,6 +172519,12 @@ member {
   type_id: 0x4585663f
   offset: 3106
   bitsize: 1
+}
+member {
+  id: 0x09fdd4f5
+  name: "msix_interrupts"
+  type_id: 0x914dbfdc
+  offset: 9360
 }
 member {
   id: 0x612e2e01
@@ -186068,6 +186348,11 @@ member {
   type_id: 0x9c649622
 }
 member {
+  id: 0xe5761377
+  name: "on_content_release"
+  type_id: 0x0f3dfb90
+}
+member {
   id: 0x094de909
   name: "on_cpu"
   type_id: 0x6720d32f
@@ -187825,6 +188110,12 @@ member {
   id: 0xafbed153
   name: "ops"
   type_id: 0x35d1f0b8
+}
+member {
+  id: 0xafbed2a2
+  name: "ops"
+  type_id: 0x35d8e623
+  offset: 1536
 }
 member {
   id: 0xafbeda4b
@@ -192804,6 +193095,12 @@ member {
   name: "pci_suspend"
   type_id: 0x2fcafc05
   offset: 448
+}
+member {
+  id: 0x100094e3
+  name: "pci_vepf"
+  type_id: 0xd3c80119
+  offset: 12544
 }
 member {
   id: 0x0b34b082
@@ -199397,6 +199694,12 @@ member {
   offset: 128
 }
 member {
+  id: 0xf5012013
+  name: "post_mem_reclaim"
+  type_id: 0x2f6ec5b1
+  offset: 64
+}
+member {
   id: 0xeadd3a6b
   name: "post_modify"
   type_id: 0x0f0e74c9
@@ -200209,6 +200512,12 @@ member {
   offset: 64
 }
 member {
+  id: 0x006e30db
+  name: "pre_demand_page"
+  type_id: 0x2fda8051
+  offset: 128
+}
+member {
   id: 0x8bc610a5
   name: "pre_doit"
   type_id: 0x2e4d7ab6
@@ -200253,6 +200562,11 @@ member {
   id: 0x3e4803e6
   name: "pre_init"
   type_id: 0x0d4a6a9f
+}
+member {
+  id: 0x40790a3e
+  name: "pre_mem_share"
+  type_id: 0x2f6ec5b1
 }
 member {
   id: 0x82f8eaf9
@@ -202875,6 +203189,11 @@ member {
   name: "probe"
   type_id: 0x2f63630f
   offset: 1792
+}
+member {
+  id: 0xd779a173
+  name: "probe"
+  type_id: 0x2fa2447e
 }
 member {
   id: 0xd779af15
@@ -213713,6 +214032,12 @@ member {
   offset: 8064
 }
 member {
+  id: 0x4ad3016e
+  name: "release_demand_page"
+  type_id: 0x2fda8051
+  offset: 192
+}
+member {
   id: 0x8f7df8f4
   name: "release_device"
   type_id: 0x0e93a255
@@ -214285,6 +214610,12 @@ member {
   name: "remove"
   type_id: 0x0d27cb7e
   offset: 1472
+}
+member {
+  id: 0xb4af0fbc
+  name: "remove"
+  type_id: 0x0cdbe727
+  offset: 64
 }
 member {
   id: 0xb4af3703
@@ -226253,6 +226584,30 @@ member {
   name: "sec"
   type_id: 0x240410a3
   offset: 384
+}
+member {
+  id: 0x4aadca77
+  name: "sec_epc"
+  type_id: 0x17a37c1c
+  offset: 10176
+}
+member {
+  id: 0x34b24200
+  name: "sec_epc_bar"
+  type_id: 0x8d8f70e1
+  offset: 10368
+}
+member {
+  id: 0x4d4cc253
+  name: "sec_epc_func_no"
+  type_id: 0x295c7202
+  offset: 12288
+}
+member {
+  id: 0xf2e38052
+  name: "sec_epc_list"
+  type_id: 0xd3c80119
+  offset: 10240
 }
 member {
   id: 0x05abffa1
@@ -259174,6 +259529,12 @@ member {
   offset: 192
 }
 member {
+  id: 0x59962e17
+  name: "unbind"
+  type_id: 0x0cdbe727
+  offset: 64
+}
+member {
   id: 0x5996b263
   name: "unbind"
   type_id: 0x0c43d90b
@@ -262213,6 +262574,12 @@ member {
   bitsize: 1
 }
 member {
+  id: 0x3999a8ee
+  name: "user_file"
+  type_id: 0x18ea6ae3
+  offset: 64
+}
+member {
   id: 0x33ea0c2a
   name: "user_handle"
   type_id: 0x92233392
@@ -265122,6 +265489,18 @@ member {
   name: "vfs_inode"
   type_id: 0x4456a43e
   offset: 896
+}
+member {
+  id: 0xce2e7418
+  name: "vfunc_no"
+  type_id: 0x295c7202
+  offset: 9384
+}
+member {
+  id: 0x15b67ab7
+  name: "vfunction_num_map"
+  type_id: 0x33756485
+  offset: 12480
 }
 member {
   id: 0x4e9808a4
@@ -287831,6 +288210,18 @@ struct_union {
     member_id: 0x8aa7a08d
     member_id: 0x415b075d
     member_id: 0xb116e7b8
+  }
+}
+struct_union {
+  id: 0x959dd00f
+  kind: STRUCT
+  name: "backing_file_ctx"
+  definition {
+    bytesize: 32
+    member_id: 0xced3c130
+    member_id: 0x3999a8ee
+    member_id: 0xc0593835
+    member_id: 0x208997e7
   }
 }
 struct_union {
@@ -322992,6 +323383,18 @@ struct_union {
   }
 }
 struct_union {
+  id: 0xb0a2ff7c
+  kind: STRUCT
+  name: "gunyah_rm_platform_ops"
+  definition {
+    bytesize: 32
+    member_id: 0x40790a3e
+    member_id: 0xf5012013
+    member_id: 0x006e30db
+    member_id: 0x4ad3016e
+  }
+}
+struct_union {
   id: 0x7396f317
   kind: STRUCT
   name: "gunyah_vcpu"
@@ -339539,6 +339942,19 @@ struct_union {
   }
 }
 struct_union {
+  id: 0x197eb15e
+  kind: STRUCT
+  name: "pci_epc_event_ops"
+  definition {
+    bytesize: 40
+    member_id: 0xbe8bf8ac
+    member_id: 0xf45f3e6f
+    member_id: 0x89c06521
+    member_id: 0xfad1d252
+    member_id: 0x6e0ff2d5
+  }
+}
+struct_union {
   id: 0x0d6c22fa
   kind: STRUCT
   name: "pci_epc_features"
@@ -339598,6 +340014,38 @@ struct_union {
   }
 }
 struct_union {
+  id: 0xb1325fba
+  kind: STRUCT
+  name: "pci_epf"
+  definition {
+    bytesize: 1592
+    member_id: 0xce1ac149
+    member_id: 0x0de5766c
+    member_id: 0xef392dcc
+    member_id: 0x9c0148e2
+    member_id: 0x49eebbdf
+    member_id: 0x09fdd4f5
+    member_id: 0x8e3d6ae8
+    member_id: 0xce2e7418
+    member_id: 0x39f28b58
+    member_id: 0x3165906e
+    member_id: 0xd45ef884
+    member_id: 0xcc10aff9
+    member_id: 0x7c00e36d
+    member_id: 0x2d4b37e1
+    member_id: 0x4aadca77
+    member_id: 0xf2e38052
+    member_id: 0x34b24200
+    member_id: 0x4d4cc253
+    member_id: 0xd3a0c02c
+    member_id: 0x1c859ed0
+    member_id: 0xe340c4f0
+    member_id: 0x15b67ab7
+    member_id: 0x100094e3
+    member_id: 0x6ef060d5
+  }
+}
+struct_union {
   id: 0xb0b88d26
   kind: STRUCT
   name: "pci_epf_bar"
@@ -339609,6 +340057,31 @@ struct_union {
     member_id: 0x940f63fe
     member_id: 0xf2e9a0fb
     member_id: 0x2d0fa054
+  }
+}
+struct_union {
+  id: 0x21bb4dbd
+  kind: STRUCT
+  name: "pci_epf_device_id"
+  definition {
+    bytesize: 32
+    member_id: 0x0dc2a2dd
+    member_id: 0x6d08a251
+  }
+}
+struct_union {
+  id: 0x6be074c0
+  kind: STRUCT
+  name: "pci_epf_driver"
+  definition {
+    bytesize: 232
+    member_id: 0xd779a173
+    member_id: 0xb4af0fbc
+    member_id: 0xd4ad45aa
+    member_id: 0xafbed2a2
+    member_id: 0x4a965be8
+    member_id: 0xeb0beba2
+    member_id: 0xc4fc4efb
   }
 }
 struct_union {
@@ -339627,6 +340100,17 @@ struct_union {
     member_id: 0xe55b43db
     member_id: 0x7f7ac96d
     member_id: 0x05278e35
+  }
+}
+struct_union {
+  id: 0x84ca4ec8
+  kind: STRUCT
+  name: "pci_epf_ops"
+  definition {
+    bytesize: 24
+    member_id: 0x6d11b5dc
+    member_id: 0x59962e17
+    member_id: 0xcc514c0b
   }
 }
 struct_union {
@@ -364726,6 +365210,24 @@ struct_union {
   }
 }
 struct_union {
+  id: 0x14dd02ac
+  kind: STRUCT
+  name: "wrapfd_listener_operations"
+  definition {
+    bytesize: 8
+    member_id: 0xe5761377
+  }
+}
+struct_union {
+  id: 0xadbc60c1
+  kind: UNION
+  name: "wrapfd_mappable"
+  definition {
+    bytesize: 8
+    member_id: 0x590c841e
+  }
+}
+struct_union {
   id: 0xaa41279c
   kind: STRUCT
   name: "writeback_control"
@@ -375385,6 +375887,40 @@ enumeration {
   }
 }
 enumeration {
+  id: 0x6bae2b2d
+  name: "gunyah_pagetable_access"
+  definition {
+    underlying_type_id: 0x4585663f
+    enumerator {
+      name: "GUNYAH_PAGETABLE_ACCESS_NONE"
+    }
+    enumerator {
+      name: "GUNYAH_PAGETABLE_ACCESS_X"
+      value: 1
+    }
+    enumerator {
+      name: "GUNYAH_PAGETABLE_ACCESS_W"
+      value: 2
+    }
+    enumerator {
+      name: "GUNYAH_PAGETABLE_ACCESS_R"
+      value: 4
+    }
+    enumerator {
+      name: "GUNYAH_PAGETABLE_ACCESS_RX"
+      value: 5
+    }
+    enumerator {
+      name: "GUNYAH_PAGETABLE_ACCESS_RW"
+      value: 6
+    }
+    enumerator {
+      name: "GUNYAH_PAGETABLE_ACCESS_RWX"
+      value: 7
+    }
+  }
+}
+enumeration {
   id: 0xcf5622d5
   name: "gunyah_resource_type"
   definition {
@@ -380910,6 +381446,24 @@ enumeration {
     enumerator {
       name: "BAR_RESERVED"
       value: 2
+    }
+  }
+}
+enumeration {
+  id: 0x82454b85
+  name: "pci_epc_interface_type"
+  definition {
+    underlying_type_id: 0x6720d32f
+    enumerator {
+      name: "UNKNOWN_INTERFACE"
+      value: -1
+    }
+    enumerator {
+      name: "PRIMARY_INTERFACE"
+    }
+    enumerator {
+      name: "SECONDARY_INTERFACE"
+      value: 1
     }
   }
 }
@@ -391335,6 +391889,17 @@ function {
   parameter_id: 0x4585663f
 }
 function {
+  id: 0x0ce48369
+  return_type_id: 0x791165e9
+  parameter_id: 0x3d4280e0
+  parameter_id: 0x791165e9
+}
+function {
+  id: 0x0d00c6fe
+  return_type_id: 0x791165e9
+  parameter_id: 0x3d4280e0
+}
+function {
   id: 0x0d40452d
   return_type_id: 0x34544a3f
   parameter_id: 0x0ca27481
@@ -392770,6 +393335,12 @@ function {
   parameter_id: 0x6720d32f
 }
 function {
+  id: 0x10fb1c3d
+  return_type_id: 0x48b5725f
+  parameter_id: 0x026c3dea
+  parameter_id: 0x3e10b518
+}
+function {
   id: 0x10fc4d27
   return_type_id: 0x48b5725f
   parameter_id: 0x0258f96e
@@ -394066,6 +394637,15 @@ function {
   parameter_id: 0x0bb0c019
 }
 function {
+  id: 0x12750c73
+  return_type_id: 0xd5cc9c9a
+  parameter_id: 0x18ea6ae3
+  parameter_id: 0x2f73da3b
+  parameter_id: 0x08bd7371
+  parameter_id: 0x6720d32f
+  parameter_id: 0x2ff74da4
+}
+function {
   id: 0x1276a8bd
   return_type_id: 0x48b5725f
   parameter_id: 0x0dc9e98b
@@ -394320,6 +394900,16 @@ function {
   parameter_id: 0x0b3a3706
   parameter_id: 0xf435685e
   parameter_id: 0x4585663f
+}
+function {
+  id: 0x12c7939f
+  return_type_id: 0xd5cc9c9a
+  parameter_id: 0x18ea6ae3
+  parameter_id: 0x0379c823
+  parameter_id: 0x0b3a3706
+  parameter_id: 0xf435685e
+  parameter_id: 0x4585663f
+  parameter_id: 0x2ff74da4
 }
 function {
   id: 0x12c86f7c
@@ -395791,6 +396381,11 @@ function {
   parameter_id: 0xd41e888f
 }
 function {
+  id: 0x148258b6
+  return_type_id: 0x48b5725f
+  parameter_id: 0x10682497
+}
+function {
   id: 0x14827bad
   return_type_id: 0xee72cbfc
   parameter_id: 0x26ee682a
@@ -396313,6 +396908,14 @@ function {
   parameter_id: 0x12e24ee1
   parameter_id: 0x4585663f
   parameter_id: 0x4585663f
+}
+function {
+  id: 0x152a3920
+  return_type_id: 0x48b5725f
+  parameter_id: 0x16239d0c
+  parameter_id: 0x0d7ce7cc
+  parameter_id: 0x3e10b518
+  parameter_id: 0x3e10b518
 }
 function {
   id: 0x152d3031
@@ -397142,6 +397745,13 @@ function {
   parameter_id: 0x1a7122b5
 }
 function {
+  id: 0x16092714
+  return_type_id: 0x48b5725f
+  parameter_id: 0x18ea6ae3
+  parameter_id: 0x27a7c613
+  parameter_id: 0xd5cc9c9a
+}
+function {
   id: 0x1609f51a
   return_type_id: 0xd5cc9c9a
   parameter_id: 0x09626b7f
@@ -397465,6 +398075,16 @@ function {
   parameter_id: 0x0379c823
   parameter_id: 0xf435685e
   parameter_id: 0x4585663f
+}
+function {
+  id: 0x165fda92
+  return_type_id: 0xd5cc9c9a
+  parameter_id: 0x0b3a3706
+  parameter_id: 0x18ea6ae3
+  parameter_id: 0x0379c823
+  parameter_id: 0xf435685e
+  parameter_id: 0x4585663f
+  parameter_id: 0x2ff74da4
 }
 function {
   id: 0x16637235
@@ -399784,6 +400404,11 @@ function {
   parameter_id: 0x1bf16028
 }
 function {
+  id: 0x192f7a01
+  return_type_id: 0x48b5725f
+  parameter_id: 0x26dcae49
+}
+function {
   id: 0x1932531b
   return_type_id: 0x48b5725f
   parameter_id: 0x26a80a21
@@ -399874,6 +400499,14 @@ function {
   return_type_id: 0x48b5725f
   parameter_id: 0x24c1f7c9
   parameter_id: 0x3e6239e1
+}
+function {
+  id: 0x1951c2d9
+  return_type_id: 0x48b5725f
+  parameter_id: 0x26dcae49
+  parameter_id: 0x18bd6530
+  parameter_id: 0x791165e9
+  parameter_id: 0x82454b85
 }
 function {
   id: 0x19562add
@@ -403063,6 +403696,11 @@ function {
   parameter_id: 0x0eb4c1f9
 }
 function {
+  id: 0x1d3fcadd
+  return_type_id: 0x48b5725f
+  parameter_id: 0x369e6d38
+}
+function {
   id: 0x1d404c08
   return_type_id: 0x48b5725f
   parameter_id: 0x3760766d
@@ -406137,6 +406775,12 @@ function {
   id: 0x2864f998
   return_type_id: 0x33756485
   parameter_id: 0x6720d32f
+}
+function {
+  id: 0x2865513d
+  return_type_id: 0x2b8f13b3
+  parameter_id: 0x116785ed
+  parameter_id: 0x3e10b518
 }
 function {
   id: 0x287ec3b4
@@ -410488,6 +411132,15 @@ function {
   parameter_id: 0x4585663f
 }
 function {
+  id: 0x5cefde00
+  return_type_id: 0x18bd6530
+  parameter_id: 0x26dcae49
+  parameter_id: 0xf435685e
+  parameter_id: 0x791165e9
+  parameter_id: 0x3d4280e0
+  parameter_id: 0x82454b85
+}
+function {
   id: 0x5cf22ad4
   return_type_id: 0x391f15ea
   parameter_id: 0x2f73da3b
@@ -412191,6 +412844,12 @@ function {
   return_type_id: 0xe5312866
   parameter_id: 0x332ea335
   parameter_id: 0xd4bacb77
+}
+function {
+  id: 0x749e0108
+  return_type_id: 0xc9082b19
+  parameter_id: 0xc9082b19
+  parameter_id: 0xc9082b19
 }
 function {
   id: 0x74cbcb79
@@ -414310,6 +414969,11 @@ function {
   parameter_id: 0x5d8155a5
 }
 function {
+  id: 0x8ae4eb18
+  return_type_id: 0x3a583251
+  parameter_id: 0x37e42403
+}
+function {
   id: 0x8af54231
   return_type_id: 0x01c5a749
   parameter_id: 0x074f1a14
@@ -414965,6 +415629,11 @@ function {
   parameter_id: 0x347303b4
   parameter_id: 0x2ef43f67
   parameter_id: 0x03cf5188
+}
+function {
+  id: 0x90277861
+  return_type_id: 0x6720d32f
+  parameter_id: 0x369e6d38
 }
 function {
   id: 0x90283e6b
@@ -419438,6 +420107,18 @@ function {
   parameter_id: 0x3c14a620
 }
 function {
+  id: 0x9285f8d8
+  return_type_id: 0x3e10b518
+  parameter_id: 0x00878020
+  parameter_id: 0x3e10b518
+  parameter_id: 0x6720d32f
+  parameter_id: 0x6720d32f
+  parameter_id: 0x6720d32f
+  parameter_id: 0x391f15ea
+  parameter_id: 0xf435685e
+  parameter_id: 0x6d7f5ff6
+}
+function {
   id: 0x92869f54
   return_type_id: 0x6720d32f
   parameter_id: 0x3f37d9d5
@@ -421846,6 +422527,11 @@ function {
   parameter_id: 0x2e18f543
 }
 function {
+  id: 0x9437c8bd
+  return_type_id: 0x6720d32f
+  parameter_id: 0x26dcae49
+}
+function {
   id: 0x9439b74e
   return_type_id: 0x6720d32f
   parameter_id: 0x26e55184
@@ -422423,6 +423109,12 @@ function {
   parameter_id: 0x6720d32f
 }
 function {
+  id: 0x94c9f765
+  return_type_id: 0x6720d32f
+  parameter_id: 0x26dcae49
+  parameter_id: 0x3f8ff614
+}
+function {
   id: 0x94cadd10
   return_type_id: 0x6720d32f
   parameter_id: 0x27459bea
@@ -422735,6 +423427,14 @@ function {
   return_type_id: 0x6720d32f
   parameter_id: 0x221a7c5c
   parameter_id: 0x0b27dc43
+}
+function {
+  id: 0x952ae7d8
+  return_type_id: 0x6720d32f
+  parameter_id: 0x2bd57104
+  parameter_id: 0x914dbfdc
+  parameter_id: 0x6bae2b2d
+  parameter_id: 0x2170d06d
 }
 function {
   id: 0x952cf00a
@@ -425193,6 +425893,12 @@ function {
   parameter_id: 0x038de60c
 }
 function {
+  id: 0x97fbf05a
+  return_type_id: 0x6720d32f
+  parameter_id: 0x2bd57104
+  parameter_id: 0x2393cd3a
+}
+function {
   id: 0x97fd990e
   return_type_id: 0x6720d32f
   parameter_id: 0x291e8a5b
@@ -425216,6 +425922,11 @@ function {
   return_type_id: 0x6720d32f
   parameter_id: 0x106029c6
   parameter_id: 0x6720d32f
+}
+function {
+  id: 0x9808046c
+  return_type_id: 0x6720d32f
+  parameter_id: 0x16239d0c
 }
 function {
   id: 0x98099e2c
@@ -427916,6 +428627,12 @@ function {
   parameter_id: 0x1a5d0549
 }
 function {
+  id: 0x99b6757b
+  return_type_id: 0x6720d32f
+  parameter_id: 0x10682497
+  parameter_id: 0x0b27dc43
+}
+function {
   id: 0x99b6bd9e
   return_type_id: 0x6720d32f
   parameter_id: 0x126add1c
@@ -430510,6 +431227,14 @@ function {
   parameter_id: 0x11cfee5a
 }
 function {
+  id: 0x9b1215fe
+  return_type_id: 0x6720d32f
+  parameter_id: 0x18bd6530
+  parameter_id: 0x29082583
+  parameter_id: 0x6720d32f
+  parameter_id: 0x11cfee5a
+}
+function {
   id: 0x9b1252c1
   return_type_id: 0x6720d32f
   parameter_id: 0x18bd6530
@@ -430791,6 +431516,14 @@ function {
   parameter_id: 0x1ba8b228
   parameter_id: 0x1042c9d1
   parameter_id: 0x3eb9b5ea
+}
+function {
+  id: 0x9b247817
+  return_type_id: 0x6720d32f
+  parameter_id: 0x18bd6530
+  parameter_id: 0x2170d06d
+  parameter_id: 0x39182992
+  parameter_id: 0x11cfee5a
 }
 function {
   id: 0x9b247911
@@ -433825,6 +434558,13 @@ function {
   parameter_id: 0x0a134144
 }
 function {
+  id: 0x9b99c941
+  return_type_id: 0x6720d32f
+  parameter_id: 0x18ea6ae3
+  parameter_id: 0x0a134144
+  parameter_id: 0x2ff74da4
+}
+function {
   id: 0x9b9ac603
   return_type_id: 0x6720d32f
   parameter_id: 0x18bd6530
@@ -434520,6 +435260,12 @@ function {
   parameter_id: 0x11cfee5a
 }
 function {
+  id: 0x9bb31a72
+  return_type_id: 0x6720d32f
+  parameter_id: 0x18ea6ae3
+  parameter_id: 0x0258f96e
+}
+function {
   id: 0x9bb3403e
   return_type_id: 0x6720d32f
   parameter_id: 0x18bd6530
@@ -434802,6 +435548,13 @@ function {
   parameter_id: 0x6d7f5ff6
 }
 function {
+  id: 0x9bbb65ba
+  return_type_id: 0x6720d32f
+  parameter_id: 0x18ea6ae3
+  parameter_id: 0x0258f96e
+  parameter_id: 0x21ff2197
+}
+function {
   id: 0x9bbb71e7
   return_type_id: 0x6720d32f
   parameter_id: 0x18bd6530
@@ -434824,6 +435577,15 @@ function {
   parameter_id: 0x0b0164a7
   parameter_id: 0x11cfee5a
   parameter_id: 0x11cfee5a
+}
+function {
+  id: 0x9bbc4dcc
+  return_type_id: 0x6720d32f
+  parameter_id: 0x18ea6ae3
+  parameter_id: 0x0258f96e
+  parameter_id: 0x3cd992e5
+  parameter_id: 0x18bd6530
+  parameter_id: 0x0cbf60eb
 }
 function {
   id: 0x9bbc66c0
@@ -441222,6 +441984,15 @@ function {
   parameter_id: 0x0deebc77
 }
 function {
+  id: 0x9de0aa06
+  return_type_id: 0x6720d32f
+  parameter_id: 0x0c194751
+  parameter_id: 0xd41e888f
+  parameter_id: 0xd41e888f
+  parameter_id: 0xd41e888f
+  parameter_id: 0xd41e888f
+}
+function {
   id: 0x9de0ab2c
   return_type_id: 0x6720d32f
   parameter_id: 0x0258f96e
@@ -442722,6 +443493,12 @@ function {
   parameter_id: 0x0ab9fa4c
   parameter_id: 0x6720d32f
   parameter_id: 0x064d6086
+}
+function {
+  id: 0x9eb3ac4b
+  return_type_id: 0x6720d32f
+  parameter_id: 0x08956bf0
+  parameter_id: 0x4585663f
 }
 function {
   id: 0x9eb3dea3
@@ -449090,6 +449867,12 @@ function {
   parameter_id: 0xc9082b19
 }
 function {
+  id: 0xee14478c
+  return_type_id: 0x32c156ea
+  parameter_id: 0x26dcae49
+  parameter_id: 0x32c156ea
+}
+function {
   id: 0xeec14b80
   return_type_id: 0x6d7f5ff6
   parameter_id: 0x4585663f
@@ -450585,6 +451368,11 @@ function {
   return_type_id: 0x6d7f5ff6
   parameter_id: 0x1b8590a8
   parameter_id: 0x3395bf7e
+}
+function {
+  id: 0xf89ec1bc
+  return_type_id: 0x6d7f5ff6
+  parameter_id: 0x18ea6ae3
 }
 function {
   id: 0xf8a43ec4
@@ -454051,6 +454839,15 @@ elf_symbol {
   full_name: "__media_device_register"
 }
 elf_symbol {
+  id: 0xb30475b4
+  name: "__media_device_usb_init"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x489eb0f2
+  type_id: 0x152a3920
+  full_name: "__media_device_usb_init"
+}
+elf_symbol {
   id: 0x91810af1
   name: "__media_entity_next_link"
   is_defined: true
@@ -454526,6 +455323,15 @@ elf_symbol {
   crc: 0xa0ddfed8
   type_id: 0x11388634
   full_name: "__page_pinner_put_page"
+}
+elf_symbol {
+  id: 0x0af5ec41
+  name: "__pci_epf_register_driver"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xe4d0b830
+  type_id: 0x99b6757b
+  full_name: "__pci_epf_register_driver"
 }
 elf_symbol {
   id: 0xafa216a9
@@ -456345,6 +457151,15 @@ elf_symbol {
   crc: 0xa670bb06
   type_id: 0x9b2a7922
   full_name: "__traceiter_android_rvh_folio_prepare_wb_folio_wait"
+}
+elf_symbol {
+  id: 0xf5a95690
+  name: "__traceiter_android_rvh_freq_qos_update_request_v2"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x26c0ce67
+  type_id: 0x9b1215fe
+  full_name: "__traceiter_android_rvh_freq_qos_update_request_v2"
 }
 elf_symbol {
   id: 0xa23fdad4
@@ -463655,6 +464470,15 @@ elf_symbol {
   full_name: "__traceiter_android_vh_workingset_active"
 }
 elf_symbol {
+  id: 0xa495300c
+  name: "__traceiter_android_vh_workingset_memcg_refault_skip_account"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x2ad784ad
+  type_id: 0x9b247817
+  full_name: "__traceiter_android_vh_workingset_memcg_refault_skip_account"
+}
+elf_symbol {
   id: 0x20e7f214
   name: "__traceiter_android_vh_wp_page_reuse"
   is_defined: true
@@ -465273,6 +466097,15 @@ elf_symbol {
   crc: 0x7c5aa8a7
   type_id: 0x18ccbd2c
   full_name: "__tracepoint_android_rvh_folio_prepare_wb_folio_wait"
+}
+elf_symbol {
+  id: 0x93eeef06
+  name: "__tracepoint_android_rvh_freq_qos_update_request_v2"
+  is_defined: true
+  symbol_type: OBJECT
+  crc: 0x7c5aa8a7
+  type_id: 0x18ccbd2c
+  full_name: "__tracepoint_android_rvh_freq_qos_update_request_v2"
 }
 elf_symbol {
   id: 0x555d2f3e
@@ -472583,6 +473416,15 @@ elf_symbol {
   full_name: "__tracepoint_android_vh_workingset_active"
 }
 elf_symbol {
+  id: 0x6a96fb06
+  name: "__tracepoint_android_vh_workingset_memcg_refault_skip_account"
+  is_defined: true
+  symbol_type: OBJECT
+  crc: 0x7c5aa8a7
+  type_id: 0x18ccbd2c
+  full_name: "__tracepoint_android_vh_workingset_memcg_refault_skip_account"
+}
+elf_symbol {
   id: 0xf1bbc512
   name: "__tracepoint_android_vh_wp_page_reuse"
   is_defined: true
@@ -475713,6 +476555,15 @@ elf_symbol {
   full_name: "azx_stop_chip"
 }
 elf_symbol {
+  id: 0x4388b480
+  name: "backing_file_mmap"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xcc29ad5b
+  type_id: 0x9b99c941
+  full_name: "backing_file_mmap"
+}
+elf_symbol {
   id: 0x22a2b90d
   name: "backing_file_open"
   is_defined: true
@@ -475722,6 +476573,33 @@ elf_symbol {
   full_name: "backing_file_open"
 }
 elf_symbol {
+  id: 0x2534d039
+  name: "backing_file_read_iter"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x952ae1a0
+  type_id: 0x12750c73
+  full_name: "backing_file_read_iter"
+}
+elf_symbol {
+  id: 0xd181ca1e
+  name: "backing_file_splice_read"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x297b1c36
+  type_id: 0x12c7939f
+  full_name: "backing_file_splice_read"
+}
+elf_symbol {
+  id: 0xe94c8cb7
+  name: "backing_file_splice_write"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x4d4dedce
+  type_id: 0x165fda92
+  full_name: "backing_file_splice_write"
+}
+elf_symbol {
   id: 0xb3ffa907
   name: "backing_file_user_path"
   is_defined: true
@@ -475729,6 +476607,15 @@ elf_symbol {
   crc: 0x7b6f0040
   type_id: 0xcc04f5ae
   full_name: "backing_file_user_path"
+}
+elf_symbol {
+  id: 0x44227c85
+  name: "backing_file_write_iter"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x952ae1a0
+  type_id: 0x12750c73
+  full_name: "backing_file_write_iter"
 }
 elf_symbol {
   id: 0x386b3c6e
@@ -476386,6 +477273,24 @@ elf_symbol {
   crc: 0x16ea6b7d
   type_id: 0xcbfc8ef0
   full_name: "blk_crypto_keyslot_index"
+}
+elf_symbol {
+  id: 0xf7d3c847
+  name: "blk_crypto_profile_destroy"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x83cac9ce
+  type_id: 0x12bd0b6f
+  full_name: "blk_crypto_profile_destroy"
+}
+elf_symbol {
+  id: 0x05b95408
+  name: "blk_crypto_profile_init"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xbe84b221
+  type_id: 0x9eb3ac4b
+  full_name: "blk_crypto_profile_init"
 }
 elf_symbol {
   id: 0xad8bab96
@@ -488353,6 +489258,15 @@ elf_symbol {
   full_name: "dma_request_chan"
 }
 elf_symbol {
+  id: 0x155d1e96
+  name: "dma_request_chan_by_mask"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xf99789cf
+  type_id: 0x8ae4eb18
+  full_name: "dma_request_chan_by_mask"
+}
+elf_symbol {
   id: 0xba971ed9
   name: "dma_resv_add_fence"
   is_defined: true
@@ -493922,6 +494836,15 @@ elf_symbol {
   crc: 0x79a82921
   type_id: 0x9271fe5c
   full_name: "dw_pcie_ep_init_registers"
+}
+elf_symbol {
+  id: 0xb99befa4
+  name: "dw_pcie_ep_linkdown"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x6b8c1275
+  type_id: 0x1f694ce0
+  full_name: "dw_pcie_ep_linkdown"
 }
 elf_symbol {
   id: 0xb6197d17
@@ -499553,6 +500476,24 @@ elf_symbol {
   crc: 0x964be4d2
   type_id: 0x971b65ff
   full_name: "gunyah_rm_notifier_unregister"
+}
+elf_symbol {
+  id: 0xa98cae95
+  name: "gunyah_rm_register_platform_ops"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x1b7170df
+  type_id: 0x90277861
+  full_name: "gunyah_rm_register_platform_ops"
+}
+elf_symbol {
+  id: 0xf2f73cdf
+  name: "gunyah_rm_unregister_platform_ops"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xb7ba8daa
+  type_id: 0x1d3fcadd
+  full_name: "gunyah_rm_unregister_platform_ops"
 }
 elf_symbol {
   id: 0x374c4449
@@ -505248,6 +506189,15 @@ elf_symbol {
   crc: 0xe3b05eca
   type_id: 0x93c72655
   full_name: "is_vmalloc_or_module_addr"
+}
+elf_symbol {
+  id: 0x48ce3367
+  name: "is_wrapfd_file"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x2e2b345d
+  type_id: 0xf89ec1bc
+  full_name: "is_wrapfd_file"
 }
 elf_symbol {
   id: 0x2066c48d
@@ -516002,6 +516952,15 @@ elf_symbol {
   full_name: "pci_enable_wake"
 }
 elf_symbol {
+  id: 0xee50fcd6
+  name: "pci_epc_clear_bar"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x8a94e1c3
+  type_id: 0x15df32b8
+  full_name: "pci_epc_clear_bar"
+}
+elf_symbol {
   id: 0x6182efe9
   name: "pci_epc_deinit_notify"
   is_defined: true
@@ -516011,6 +516970,51 @@ elf_symbol {
   full_name: "pci_epc_deinit_notify"
 }
 elf_symbol {
+  id: 0xc45125d4
+  name: "pci_epc_get_features"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xda6f28bb
+  type_id: 0x40917e9e
+  full_name: "pci_epc_get_features"
+}
+elf_symbol {
+  id: 0x6cd380e7
+  name: "pci_epc_get_first_free_bar"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xcfa335e9
+  type_id: 0x0d00c6fe
+  full_name: "pci_epc_get_first_free_bar"
+}
+elf_symbol {
+  id: 0x59233f73
+  name: "pci_epc_get_msi"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x9c823486
+  type_id: 0x98c71afc
+  full_name: "pci_epc_get_msi"
+}
+elf_symbol {
+  id: 0xca62de5b
+  name: "pci_epc_get_msix"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x9c823486
+  type_id: 0x98c71afc
+  full_name: "pci_epc_get_msix"
+}
+elf_symbol {
+  id: 0xfc69b503
+  name: "pci_epc_get_next_free_bar"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xb679650f
+  type_id: 0x0ce48369
+  full_name: "pci_epc_get_next_free_bar"
+}
+elf_symbol {
   id: 0x9df0dd4c
   name: "pci_epc_init_notify"
   is_defined: true
@@ -516018,6 +517022,15 @@ elf_symbol {
   crc: 0x70644095
   type_id: 0x15708e94
   full_name: "pci_epc_init_notify"
+}
+elf_symbol {
+  id: 0x71efe2ab
+  name: "pci_epc_map_addr"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x9c328017
+  type_id: 0x98c5cae2
+  full_name: "pci_epc_map_addr"
 }
 elf_symbol {
   id: 0xb862467e
@@ -516056,6 +517069,15 @@ elf_symbol {
   full_name: "pci_epc_mem_init"
 }
 elf_symbol {
+  id: 0x881af642
+  name: "pci_epc_raise_irq"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x790f884a
+  type_id: 0x98c628ba
+  full_name: "pci_epc_raise_irq"
+}
+elf_symbol {
   id: 0x8a8d0c1a
   name: "pci_epc_set_bar"
   is_defined: true
@@ -516065,6 +517087,24 @@ elf_symbol {
   full_name: "pci_epc_set_bar"
 }
 elf_symbol {
+  id: 0x4cf9b6b8
+  name: "pci_epc_set_msi"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xccdfcb28
+  type_id: 0x98c7bf8d
+  full_name: "pci_epc_set_msi"
+}
+elf_symbol {
+  id: 0x2343efc2
+  name: "pci_epc_set_msix"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xac6fbe55
+  type_id: 0x98c542aa
+  full_name: "pci_epc_set_msix"
+}
+elf_symbol {
   id: 0xb7b28cad
   name: "pci_epc_unmap_addr"
   is_defined: true
@@ -516072,6 +517112,42 @@ elf_symbol {
   crc: 0xaa7e72e2
   type_id: 0x15dd5f06
   full_name: "pci_epc_unmap_addr"
+}
+elf_symbol {
+  id: 0xc04cf029
+  name: "pci_epc_write_header"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xbe5e706b
+  type_id: 0x98c74d34
+  full_name: "pci_epc_write_header"
+}
+elf_symbol {
+  id: 0xa35ac56e
+  name: "pci_epf_alloc_space"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x49046aac
+  type_id: 0x5cefde00
+  full_name: "pci_epf_alloc_space"
+}
+elf_symbol {
+  id: 0xcf0d131a
+  name: "pci_epf_free_space"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xb7d57f99
+  type_id: 0x1951c2d9
+  full_name: "pci_epf_free_space"
+}
+elf_symbol {
+  id: 0xc61e9063
+  name: "pci_epf_unregister_driver"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xdd5050b7
+  type_id: 0x148258b6
+  full_name: "pci_epf_unregister_driver"
 }
 elf_symbol {
   id: 0x3852868c
@@ -530871,6 +531947,15 @@ elf_symbol {
   full_name: "snd_soc_component_get_jack_type"
 }
 elf_symbol {
+  id: 0xf31b7753
+  name: "snd_soc_component_get_kcontrol"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x8e73b7d7
+  type_id: 0x2865513d
+  full_name: "snd_soc_component_get_kcontrol"
+}
+elf_symbol {
   id: 0x92cb0839
   name: "snd_soc_component_get_pin_status"
   is_defined: true
@@ -534330,6 +535415,15 @@ elf_symbol {
   full_name: "system_cpucaps"
 }
 elf_symbol {
+  id: 0x634f2511
+  name: "system_dfl_wq"
+  is_defined: true
+  symbol_type: OBJECT
+  crc: 0x571c73d5
+  type_id: 0x18db1c77
+  full_name: "system_dfl_wq"
+}
+elf_symbol {
   id: 0x991b4bfd
   name: "system_entering_hibernation"
   is_defined: true
@@ -536047,6 +537141,15 @@ elf_symbol {
   crc: 0x68997aac
   type_id: 0x9291a5ba
   full_name: "trace_print_flags_seq"
+}
+elf_symbol {
+  id: 0x5cd027ea
+  name: "trace_print_hex_dump_seq"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x7674b823
+  type_id: 0x9285f8d8
+  full_name: "trace_print_hex_dump_seq"
 }
 elf_symbol {
   id: 0x89177dc3
@@ -542113,6 +543216,15 @@ elf_symbol {
   full_name: "v4l2_ctrl_handler_init_class"
 }
 elf_symbol {
+  id: 0xe7c39c45
+  name: "v4l2_ctrl_handler_log_status"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xede5d8ec
+  type_id: 0x10fb1c3d
+  full_name: "v4l2_ctrl_handler_log_status"
+}
+elf_symbol {
   id: 0xc474068f
   name: "v4l2_ctrl_handler_setup"
   is_defined: true
@@ -542201,6 +543313,24 @@ elf_symbol {
   crc: 0x2f69596a
   type_id: 0x25b50dfa
   full_name: "v4l2_ctrl_poll"
+}
+elf_symbol {
+  id: 0x1b52b518
+  name: "v4l2_ctrl_query_fill"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x920b9651
+  type_id: 0x9de0aa06
+  full_name: "v4l2_ctrl_query_fill"
+}
+elf_symbol {
+  id: 0xddce6ea6
+  name: "v4l2_ctrl_radio_filter"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xaeeb756f
+  type_id: 0xf2295596
+  full_name: "v4l2_ctrl_radio_filter"
 }
 elf_symbol {
   id: 0x009d2026
@@ -542552,6 +543682,15 @@ elf_symbol {
   crc: 0x4cb7350c
   type_id: 0x209ae488
   full_name: "v4l2_format_info"
+}
+elf_symbol {
+  id: 0x00996e21
+  name: "v4l2_fraction_to_interval"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x3fdba9ef
+  type_id: 0x749e0108
+  full_name: "v4l2_fraction_to_interval"
 }
 elf_symbol {
   id: 0xfb876b5c
@@ -543101,6 +544240,15 @@ elf_symbol {
   crc: 0xd428a2ef
   type_id: 0xf2ee299f
   full_name: "v4l2_match_dv_timings"
+}
+elf_symbol {
+  id: 0x4fc34d03
+  name: "v4l2_mc_create_media_graph"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xcf20dddf
+  type_id: 0x9808046c
+  full_name: "v4l2_mc_create_media_graph"
 }
 elf_symbol {
   id: 0x48bf4a82
@@ -546472,6 +547620,78 @@ elf_symbol {
   full_name: "wrap_directory_iterator"
 }
 elf_symbol {
+  id: 0xa023548e
+  name: "wrapfd_acquire_ownership"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x44f06f51
+  type_id: 0x9bb31a72
+  full_name: "wrapfd_acquire_ownership"
+}
+elf_symbol {
+  id: 0x752af6cd
+  name: "wrapfd_add_listener"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x2c7fb5ca
+  type_id: 0x9bbc4dcc
+  full_name: "wrapfd_add_listener"
+}
+elf_symbol {
+  id: 0xe9a2eb50
+  name: "wrapfd_allow_guests"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x44f06f51
+  type_id: 0x9bb31a72
+  full_name: "wrapfd_allow_guests"
+}
+elf_symbol {
+  id: 0xbbaaefca
+  name: "wrapfd_del_listener"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x90f9cc4c
+  type_id: 0x9bafba63
+  full_name: "wrapfd_del_listener"
+}
+elf_symbol {
+  id: 0x11cc816d
+  name: "wrapfd_get_mappable"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x1c4640b5
+  type_id: 0x9bbb65ba
+  full_name: "wrapfd_get_mappable"
+}
+elf_symbol {
+  id: 0x11f394dc
+  name: "wrapfd_prohibit_guests"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x44f06f51
+  type_id: 0x9bb31a72
+  full_name: "wrapfd_prohibit_guests"
+}
+elf_symbol {
+  id: 0xdb8b2835
+  name: "wrapfd_put_mappable"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x1c4640b5
+  type_id: 0x9bbb65ba
+  full_name: "wrapfd_put_mappable"
+}
+elf_symbol {
+  id: 0x935eed3b
+  name: "wrapfd_release_ownership"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x44f06f51
+  type_id: 0x9bb31a72
+  full_name: "wrapfd_release_ownership"
+}
+elf_symbol {
   id: 0xac8c5d67
   name: "write_cache_pages"
   is_defined: true
@@ -548111,6 +549331,7 @@ interface {
   symbol_id: 0xa5f70021
   symbol_id: 0xc8acd38c
   symbol_id: 0x1dfbf9ac
+  symbol_id: 0xb30475b4
   symbol_id: 0x91810af1
   symbol_id: 0xc50a781f
   symbol_id: 0x47a4997d
@@ -548164,6 +549385,7 @@ interface {
   symbol_id: 0x057c7766
   symbol_id: 0x4f18e752
   symbol_id: 0xe595f8f9
+  symbol_id: 0x0af5ec41
   symbol_id: 0xafa216a9
   symbol_id: 0xdb2427ba
   symbol_id: 0xdd6da182
@@ -548366,6 +549588,7 @@ interface {
   symbol_id: 0x5ee64501
   symbol_id: 0xede4c5f2
   symbol_id: 0xb1c5cfe9
+  symbol_id: 0xf5a95690
   symbol_id: 0xa23fdad4
   symbol_id: 0x1964ffd9
   symbol_id: 0xafad472d
@@ -549178,6 +550401,7 @@ interface {
   symbol_id: 0xddd7a281
   symbol_id: 0xe511424a
   symbol_id: 0x49fda23e
+  symbol_id: 0xa495300c
   symbol_id: 0x20e7f214
   symbol_id: 0xae5e5469
   symbol_id: 0xbc1f9cf9
@@ -549358,6 +550582,7 @@ interface {
   symbol_id: 0xa6181f5f
   symbol_id: 0xb894fcfc
   symbol_id: 0x204c1a63
+  symbol_id: 0x93eeef06
   symbol_id: 0x555d2f3e
   symbol_id: 0x4cd3e0a7
   symbol_id: 0xcd880b87
@@ -550170,6 +551395,7 @@ interface {
   symbol_id: 0xd0ae5943
   symbol_id: 0x3228746c
   symbol_id: 0x7a5785dc
+  symbol_id: 0x6a96fb06
   symbol_id: 0xf1bbc512
   symbol_id: 0xa13f65ff
   symbol_id: 0x87ed67f3
@@ -550518,8 +551744,13 @@ interface {
   symbol_id: 0xfeeafd37
   symbol_id: 0x44f6d2a3
   symbol_id: 0x18106dcd
+  symbol_id: 0x4388b480
   symbol_id: 0x22a2b90d
+  symbol_id: 0x2534d039
+  symbol_id: 0xd181ca1e
+  symbol_id: 0xe94c8cb7
   symbol_id: 0xb3ffa907
+  symbol_id: 0x44227c85
   symbol_id: 0x386b3c6e
   symbol_id: 0xb9c34cbd
   symbol_id: 0x0bd7f049
@@ -550593,6 +551824,8 @@ interface {
   symbol_id: 0x59a87a04
   symbol_id: 0xc255c6cd
   symbol_id: 0x4ffac461
+  symbol_id: 0xf7d3c847
+  symbol_id: 0x05b95408
   symbol_id: 0xad8bab96
   symbol_id: 0x528ef002
   symbol_id: 0xd24babf0
@@ -551920,6 +553153,7 @@ interface {
   symbol_id: 0x79322cff
   symbol_id: 0x587c77ce
   symbol_id: 0x2c0250c2
+  symbol_id: 0x155d1e96
   symbol_id: 0xba971ed9
   symbol_id: 0x49e6da07
   symbol_id: 0x0f6bd9e0
@@ -552539,6 +553773,7 @@ interface {
   symbol_id: 0x1356aa3d
   symbol_id: 0x68e0756b
   symbol_id: 0xd40fcc66
+  symbol_id: 0xb99befa4
   symbol_id: 0xb6197d17
   symbol_id: 0x612124c2
   symbol_id: 0x42636e32
@@ -553164,6 +554399,8 @@ interface {
   symbol_id: 0x4d0b0bed
   symbol_id: 0xe099f453
   symbol_id: 0x49a546ba
+  symbol_id: 0xa98cae95
+  symbol_id: 0xf2f73cdf
   symbol_id: 0x374c4449
   symbol_id: 0x46a9be93
   symbol_id: 0x57f86533
@@ -553796,6 +555033,7 @@ interface {
   symbol_id: 0x03de6dc5
   symbol_id: 0xe4e974b3
   symbol_id: 0x99bcb7fe
+  symbol_id: 0x48ce3367
   symbol_id: 0x2066c48d
   symbol_id: 0x1cd74592
   symbol_id: 0xcf6c9713
@@ -554990,14 +556228,28 @@ interface {
   symbol_id: 0x433f7035
   symbol_id: 0xc80fa4a7
   symbol_id: 0x39db373c
+  symbol_id: 0xee50fcd6
   symbol_id: 0x6182efe9
+  symbol_id: 0xc45125d4
+  symbol_id: 0x6cd380e7
+  symbol_id: 0x59233f73
+  symbol_id: 0xca62de5b
+  symbol_id: 0xfc69b503
   symbol_id: 0x9df0dd4c
+  symbol_id: 0x71efe2ab
   symbol_id: 0xb862467e
   symbol_id: 0xc47c8c17
   symbol_id: 0xffb38889
   symbol_id: 0xbf238642
+  symbol_id: 0x881af642
   symbol_id: 0x8a8d0c1a
+  symbol_id: 0x4cf9b6b8
+  symbol_id: 0x2343efc2
   symbol_id: 0xb7b28cad
+  symbol_id: 0xc04cf029
+  symbol_id: 0xa35ac56e
+  symbol_id: 0xcf0d131a
+  symbol_id: 0xc61e9063
   symbol_id: 0x3852868c
   symbol_id: 0x27f20808
   symbol_id: 0xb41b215c
@@ -556641,6 +557893,7 @@ interface {
   symbol_id: 0xe2e2b58b
   symbol_id: 0xf7d58a02
   symbol_id: 0x6cdfaabc
+  symbol_id: 0xf31b7753
   symbol_id: 0x92cb0839
   symbol_id: 0x3662091d
   symbol_id: 0xd4ef4fce
@@ -557026,6 +558279,7 @@ interface {
   symbol_id: 0xb6c44fb1
   symbol_id: 0x0efe16de
   symbol_id: 0xe09b400a
+  symbol_id: 0x634f2511
   symbol_id: 0x991b4bfd
   symbol_id: 0xb5701f35
   symbol_id: 0xeeb4dc4c
@@ -557217,6 +558471,7 @@ interface {
   symbol_id: 0x167489e0
   symbol_id: 0x4fcdf35d
   symbol_id: 0xe743c11a
+  symbol_id: 0x5cd027ea
   symbol_id: 0x89177dc3
   symbol_id: 0xa53cf4d8
   symbol_id: 0x866696e3
@@ -557888,6 +559143,7 @@ interface {
   symbol_id: 0x1b3bffbd
   symbol_id: 0xd811c59d
   symbol_id: 0xd669e74b
+  symbol_id: 0xe7c39c45
   symbol_id: 0xc474068f
   symbol_id: 0x2ead83ba
   symbol_id: 0xda8c14c5
@@ -557898,6 +559154,8 @@ interface {
   symbol_id: 0xb29ebe2f
   symbol_id: 0xc16e847e
   symbol_id: 0x39e11963
+  symbol_id: 0x1b52b518
+  symbol_id: 0xddce6ea6
   symbol_id: 0x009d2026
   symbol_id: 0xa37ded43
   symbol_id: 0x5f83fb51
@@ -557937,6 +559195,7 @@ interface {
   symbol_id: 0x538ad5cc
   symbol_id: 0x05107891
   symbol_id: 0x2244c8f0
+  symbol_id: 0x00996e21
   symbol_id: 0xfb876b5c
   symbol_id: 0x7ba36329
   symbol_id: 0x2643c2c9
@@ -557998,6 +559257,7 @@ interface {
   symbol_id: 0xf7e4a510
   symbol_id: 0x906c5f61
   symbol_id: 0xf40e82dd
+  symbol_id: 0x4fc34d03
   symbol_id: 0x48bf4a82
   symbol_id: 0x1dd86658
   symbol_id: 0x9b29f9ed
@@ -558372,6 +559632,14 @@ interface {
   symbol_id: 0x887e1dde
   symbol_id: 0x180eeaeb
   symbol_id: 0xee792a97
+  symbol_id: 0xa023548e
+  symbol_id: 0x752af6cd
+  symbol_id: 0xe9a2eb50
+  symbol_id: 0xbbaaefca
+  symbol_id: 0x11cc816d
+  symbol_id: 0x11f394dc
+  symbol_id: 0xdb8b2835
+  symbol_id: 0x935eed3b
   symbol_id: 0xac8c5d67
   symbol_id: 0x73a49190
   symbol_id: 0xa643ac3f

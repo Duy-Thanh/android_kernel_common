@@ -40,9 +40,9 @@ int wrapfd_add_listener(struct file *file, struct device *dev,
 }
 EXPORT_SYMBOL_GPL(wrapfd_add_listener);
 
-int wrapfd_del_listener(struct file *file, void *handle)
+int wrapfd_del_listener(void *handle)
 {
-	return rust_wrapfd_del_listener(file, handle);
+	return rust_wrapfd_del_listener(handle);
 }
 EXPORT_SYMBOL_GPL(wrapfd_del_listener);
 
@@ -57,6 +57,24 @@ int wrapfd_release_ownership(struct file *file, struct device *dev)
 	return rust_wrapfd_release_ownership(file, dev);
 }
 EXPORT_SYMBOL_GPL(wrapfd_release_ownership);
+
+bool is_wrapfd_file(struct file *file)
+{
+	return rust_is_wrapfd_file(file);
+}
+EXPORT_SYMBOL_GPL(is_wrapfd_file);
+
+int wrapfd_allow_guests(struct file *file, struct device *dev)
+{
+	return rust_wrapfd_allow_guests(file, dev);
+}
+EXPORT_SYMBOL_GPL(wrapfd_allow_guests);
+
+int wrapfd_prohibit_guests(struct file *file, struct device *dev)
+{
+	return rust_wrapfd_prohibit_guests(file, dev);
+}
+EXPORT_SYMBOL_GPL(wrapfd_prohibit_guests);
 
 #if IS_ENABLED(CONFIG_KUNIT)
 int create_wrapfd(int fd, int prot)

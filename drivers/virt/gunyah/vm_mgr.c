@@ -108,8 +108,12 @@ static long gunyah_vm_set_auth_type(struct gunyah_vm *ghvm,
 	return auth_vm->vm_attach(ghvm, auth_desc);
 }
 
+static struct gunyah_auth_vm_mgr_ops generic_no_demand_paging_vm_ops;
+
 static int gunyah_generic_pre_vm_configure(struct gunyah_vm *ghvm)
 {
+	struct gunyah_vm_binding *b;
+
 	/*
 	 * VMs use dtb mem parcel as the config image parcel as they
 	 * don't have any explicit auth image/metadata
@@ -117,6 +121,28 @@ static int gunyah_generic_pre_vm_configure(struct gunyah_vm *ghvm)
 
 	ghvm->config_image.parcel.start = gunyah_gpa_to_gfn(ghvm->dtb.config.guest_phys_addr);
 	ghvm->config_image.parcel.pages = gunyah_gpa_to_gfn(ghvm->dtb.config.size);
+
+	/*
+	 * Resource managers without demand paging map the config image
+	 * parcel at the base of the VM's memory and reject VMs with more
+	 * private memory than that parcel holds, so the parcel has to be
+	 * the whole binding which contains the dtb.
+	 */
+	if (!gunyah_rm_has_demand_paging(ghvm->rm, ghvm->vmid)) {
+		down_read(&ghvm->bindings_lock);
+		b = mtree_load(&ghvm->bindings, ghvm->config_image.parcel.start);
+		if (b) {
+			ghvm->config_image.parcel.start =
+				gunyah_gpa_to_gfn(b->guest_phys_addr);
+			ghvm->config_image.parcel.pages =
+				gunyah_gpa_to_gfn(b->size);
+		}
+		up_read(&ghvm->bindings_lock);
+		if (!b)
+			return -ENOENT;
+
+		ghvm->auth_vm_mgr_ops = &generic_no_demand_paging_vm_ops;
+	}
 
 	ghvm->config_image.image_offset = 0;
 	ghvm->config_image.image_size = 0;
@@ -148,6 +174,22 @@ static int gunyah_generic_pre_vm_init(struct gunyah_vm *ghvm)
 	}
 
 	return ret;
+}
+
+static int gunyah_generic_share_all_memory(struct gunyah_vm *ghvm)
+{
+	struct gunyah_vm_parcel *parcels;
+	int ret;
+
+	ret = gunyah_share_range_as_parcels(ghvm, 0, ULONG_MAX, &parcels);
+	if (ret) {
+		dev_warn(ghvm->parent,
+			 "Failed to share memory before init: %d\n", ret);
+		return ret;
+	}
+
+	ghvm->auth_vm_mgr_data = parcels;
+	return 0;
 }
 
 static int gunyah_generic_pre_vm_start(struct gunyah_vm *ghvm)
@@ -188,6 +230,16 @@ static struct gunyah_auth_vm_mgr_ops generic_vm_ops = {
 	.pre_vm_init = gunyah_generic_pre_vm_init,
 	.pre_vm_start = gunyah_generic_pre_vm_start,
 	.vm_start_fail = gunyah_generic_vm_start_fail,
+};
+
+/*
+ * Resource managers without demand paging do not implement the address
+ * layout and boot context calls either, and expect all of the memory of
+ * the VM to be shared or lent before the VM is initialized.
+ */
+static struct gunyah_auth_vm_mgr_ops generic_no_demand_paging_vm_ops = {
+	.pre_vm_configure = gunyah_generic_pre_vm_configure,
+	.pre_vm_init = gunyah_generic_share_all_memory,
 };
 
 static void gunyah_vm_put_function(struct gunyah_vm_function *fn)
@@ -1193,6 +1245,8 @@ static void _gunyah_vm_put(struct kref *kref)
 	}
 
 	WARN_ON(gunyah_reclaim_parcels(ghvm, 0, ULONG_MAX));
+	if (ghvm->auth_vm_mgr_ops == &generic_no_demand_paging_vm_ops)
+		kfree(ghvm->auth_vm_mgr_data);
 	down_write(&ghvm->bindings_lock);
 	mt_for_each(&ghvm->bindings, b, index, ULONG_MAX) {
 		mtree_erase(&ghvm->bindings, gunyah_gpa_to_gfn(b->guest_phys_addr));
