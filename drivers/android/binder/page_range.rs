@@ -784,7 +784,9 @@ unsafe extern "C" fn rust_shrink_free_page(
     if let Some(vma) = check_vma(&vma_read, range_ptr) {
         crate::trace::trace_unmap_user_start(pid, page_index);
         let user_page_addr = vma_addr + (page_index << PAGE_SHIFT);
-        vma.zap_page_range_single(user_page_addr, PAGE_SIZE);
+        if user_page_addr < vma.end() {
+            vma.zap_page_range_single(user_page_addr, PAGE_SIZE);
+        }
         crate::trace::trace_unmap_user_end(pid, page_index);
     }
 
