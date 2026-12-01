@@ -346047,6 +346047,14 @@ function {
   parameter_id: 0x18bd6530
 }
 function {
+  id: 0x1d4b7c03
+  return_type_id: 0x48b5725f
+  parameter_id: 0x34656ca7
+  parameter_id: 0x33756485
+  parameter_id: 0x11cffa09
+  parameter_id: 0xf435685e
+}
+function {
   id: 0x1d4cdf28
   return_type_id: 0x48b5725f
   parameter_id: 0x34656ca7
@@ -481473,6 +481481,24 @@ elf_symbol {
   full_name: "zs_obj_read_end"
 }
 elf_symbol {
+  id: 0x3a98c736
+  name: "zs_obj_read_sg_begin"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xff1f49d9
+  type_id: 0x1d4b7c03
+  full_name: "zs_obj_read_sg_begin"
+}
+elf_symbol {
+  id: 0x72f4375d
+  name: "zs_obj_read_sg_end"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x67f232bf
+  type_id: 0x1d4cdf28
+  full_name: "zs_obj_read_sg_end"
+}
+elf_symbol {
   id: 0x0d376c34
   name: "zs_obj_write"
   is_defined: true
@@ -491694,6 +491720,8 @@ interface {
   symbol_id: 0x7e421214
   symbol_id: 0x0c6df83a
   symbol_id: 0x3c66a614
+  symbol_id: 0x3a98c736
+  symbol_id: 0x72f4375d
   symbol_id: 0x0d376c34
   symbol_id: 0xefe9dc42
   symbol_id: 0x9c1e0c55
