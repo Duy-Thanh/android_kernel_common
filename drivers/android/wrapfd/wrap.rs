@@ -12,7 +12,9 @@ use crate::{
 
 use kernel::{
     alloc::{AllocError, Flags},
-    anon_inodes::{anon_inode_create_getfile, AnonInodeFileInterface, AnonInodeFileVTable},
+    anon_inodes::{
+        anon_inode_create_getfile, anon_inode_getfile, AnonInodeFileInterface, AnonInodeFileVTable,
+    },
     bindings, device,
     dma_buf::DmaBuf,
     error::to_result,
@@ -37,7 +39,11 @@ pub(crate) fn create_wrap_file(
     ptr: <Wrap as AnonInodeFileInterface>::Ptr,
     flags: u32,
 ) -> Result<ARef<File>, (Error, <Wrap as AnonInodeFileInterface>::Ptr)> {
-    anon_inode_create_getfile::<Wrap>(name, ptr, flags, &WRAP_FOPS)
+    if ptr.make_inode {
+        anon_inode_create_getfile::<Wrap>(name, ptr, flags, &WRAP_FOPS)
+    } else {
+        anon_inode_getfile::<Wrap>(name, ptr, flags, &WRAP_FOPS)
+    }
 }
 
 enum WrapOwner {
@@ -327,6 +333,10 @@ enum AllowState {
 #[pin_data]
 pub(crate) struct Wrap {
     pub(crate) inner: Arc<Mutex<WrapInfo>>,
+
+    // Set once on construction, never modified afterwards, does not need to be guarded by
+    // the lock.
+    pub(crate) make_inode: bool,
 }
 
 struct UseGuard<'a>(&'a Wrap);
@@ -346,9 +356,10 @@ impl<'a> Drop for UseGuard<'a> {
 }
 
 impl Wrap {
-    pub(crate) fn new(close_on_exec: bool) -> impl PinInit<Self, Error> {
+    pub(crate) fn new(close_on_exec: bool, make_inode: bool) -> impl PinInit<Self, Error> {
         try_pin_init!(Self {
             inner: Arc::pin_init(new_mutex!(WrapInfo::new(close_on_exec)), GFP_KERNEL)?,
+            make_inode,
         })
     }
 
@@ -546,7 +557,7 @@ impl Wrap {
             )
         };
 
-        let result = match KBox::pin_init(Wrap::new(close_on_exec), GFP_KERNEL) {
+        let result = match KBox::pin_init(Wrap::new(close_on_exec, self.make_inode), GFP_KERNEL) {
             Ok(new_wrap) => DmaBufContent::publish_wrap(new_wrap, content, close_on_exec, true),
             Err(err) => Err((err, content)),
         };
@@ -636,13 +647,17 @@ impl Wrap {
         // failed.
         let close_on_exec = unsafe { bindings::get_close_on_exec(fd) };
 
-        // SAFETY: `file` is a valid `kernel::fs::File` reference, ensuring `file.as_ptr()` is
-        // non-null and points to an active `struct file`.
-        let inode = unsafe { bindings::file_inode(wrap_file.as_ptr()) };
+        // i_size_write() cannot be called safely on the singleton anon inode, so only invoke it on
+        // distinct anon inodes.
+        if self.make_inode {
+            // SAFETY: `wrap_file` is a valid `kernel::fs::LocalFile` reference, ensuring
+            // `wrap_file.as_ptr()` is non-null and points to an active `struct file`.
+            let inode = unsafe { bindings::file_inode(wrap_file.as_ptr()) };
 
-        // SAFETY: `file_inode` on a valid `struct file` returns a non-null, valid pointer to its
-        // `struct inode`.
-        unsafe { bindings::i_size_write(inode, size) };
+            // SAFETY: `file_inode` on a valid `struct file` returns a non-null, valid pointer to
+            // its `struct inode`.
+            unsafe { bindings::i_size_write(inode, size) };
+        }
 
         let mut guard = self.inner.lock();
         guard.content = Some(content);
