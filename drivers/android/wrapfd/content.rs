@@ -159,6 +159,7 @@ impl DmaBufContent {
         };
 
         let inner_clone = Arc::clone(&wrap.inner);
+        let make_inode = wrap.make_inode;
 
         let file = match create_wrap_file(c_str!("[wrapfd]"), wrap, flags) {
             Ok(file) => file,
@@ -184,13 +185,16 @@ impl DmaBufContent {
 
         inner_clone.lock().content = Some(content);
 
-        // SAFETY: `file` is a valid `kernel::fs::File` reference, ensuring `file.as_ptr()` is
-        // non-null and points to an active `struct file`.
-        let inode = unsafe { bindings::file_inode(file.as_ptr()) };
-
-        // SAFETY: `file_inode` on a valid `struct file` returns a non-null, valid pointer to its
-        // `struct inode`.
-        unsafe { bindings::i_size_write(inode, size) };
+        // i_size_write() cannot be called safely on the singleton anon inode, so only invoke it on
+        // distinct anon inodes.
+        if make_inode {
+            // SAFETY: `file` is a valid `kernel::fs::File` reference, ensuring `file.as_ptr()` is
+            // non-null and points to an active `struct file`.
+            let inode = unsafe { bindings::file_inode(file.as_ptr()) };
+            // SAFETY: `file_inode` on a valid `struct file` returns a non-null, valid pointer to
+            // its `struct inode`.
+            unsafe { bindings::i_size_write(inode, size) };
+        }
 
         let fd = reservation.reserved_fd();
         reservation.fd_install(file);
