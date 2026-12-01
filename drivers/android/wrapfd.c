@@ -2276,7 +2276,7 @@ int wrapfd_add_listener(struct file *file, struct device *dev,
 	struct wrap_ctx *ctx;
 	int ret;
 
-	if (WARN_ON(!dev))
+	if (!dev)
 		return -ENODEV;
 
 	if (!is_wrapfd_file(file))
