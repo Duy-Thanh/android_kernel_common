@@ -697,6 +697,45 @@ impl AnonInodeFileInterface for Wrap {
             make_rdonly = (vma.flags() & kernel::mm::virt::flags::MAYWRITE) != 0;
         }
 
+        // SAFETY: Reading the personality field of the current task is always safe.
+        let personality = unsafe { (*current!().as_ptr()).personality };
+        let read_implies_exec = (personality & bindings::READ_IMPLIES_EXEC) != 0;
+
+        // wrapfds are not meant to be executable. PROT_EXEC can be set explicitly by the caller,
+        // implicitly in do_mmap() if the process' personality contains the READ_IMPLIES_EXEC flag,
+        // or both.
+        //
+        // On kernel versions 6.15+ SB_I_NOEXEC is set on the anonymous inode superblock via
+        // commit 1ed95281c0c7 ("anon_inode: raise SB_I_NODEV and SB_I_NOEXEC"). So, the
+        // READ_IMPLIES_EXEC flag does not set PROT_EXEC, and if the caller requests it, mmap()
+        // fails with errno set to EPERM. This is only necessary for kernels that do not set
+        // SB_I_NOEXEC on the anonymous inode superblock, so anything prior to 6.15.
+        //
+        // To emulate that as closely as possible, if the process' personality flags contains
+        // READ_IMPLIES_EXEC, and prot contains PROT_READ, then assume it contains PROT_EXEC because
+        // it was set implicitly--even if the caller set it themselves--and clear the corresponding
+        // VM_EXEC flag, as well as VM_MAYEXEC to prevent upgrades via mprotect().
+        //
+        // Otherwise, the caller set PROT_EXEC explicitly, and that is rejected with errno set to
+        // EPERM.
+        //
+        // The catch is that callers with the READ_IMPLIES_EXEC personality flag that explicitly
+        // request PROT_EXEC will succeed, but their mappings will not be executable.
+        if read_implies_exec && vma.readable() {
+            // SAFETY: By the type invariants, `vma` is a valid struct undergoing initialization.
+            // Since `vma` has not been used yet to create any mappings, clearing `VM_EXEC` at this
+            // point is also safe.
+            unsafe {
+                bindings::vm_flags_clear(vma.as_ptr(), bindings::VM_EXEC as bindings::vm_flags_t)
+            };
+            // SAFETY: By the type invariants, `vma` is a valid struct undergoing initialization.
+            unsafe { bindings::vma_set_page_prot(vma.as_ptr()) };
+        }
+
+        if vma.executable() {
+            return Err(EPERM);
+        }
+
         let dmabuf_ptr = content.dmabuf.as_ptr();
 
         // We're going to assume that this `mmap` call will succeed,  we'll increment the "pending"
@@ -719,6 +758,13 @@ impl AnonInodeFileInterface for Wrap {
 
             vma.try_clear_maywrite()?;
         }
+
+        if vma.executable() {
+            pr_warn!("wrapfd content cannot be mapped as executable\n");
+            return Err(EPERM);
+        }
+
+        vma.try_clear_mayexec()?;
 
         /*
          * If remap_file_pages() succeeds on a VMA that maps a wrapped file, it will unconditionally

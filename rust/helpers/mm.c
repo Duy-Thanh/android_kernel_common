@@ -53,3 +53,8 @@ __rust_helper void *rust_helper_lowmem_page_address(const struct page *page)
 {
 	return lowmem_page_address(page);
 }
+
+__rust_helper void rust_helper_vm_flags_clear(struct vm_area_struct *vma, vm_flags_t flags)
+{
+	vm_flags_clear(vma, flags);
+}
