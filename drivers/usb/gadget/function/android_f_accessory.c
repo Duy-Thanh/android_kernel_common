@@ -866,6 +866,8 @@ static int create_bulk_endpoints(struct acc_dev *dev,
 	ep = usb_ep_autoconfig(cdev->gadget, out_desc);
 	if (!ep) {
 		DBG(cdev, "usb_ep_autoconfig for ep_out failed\n");
+		usb_ep_autoconfig_release(dev->ep_in);
+		dev->ep_in = NULL;
 		return -ENODEV;
 	}
 	DBG(cdev, "usb_ep_autoconfig for ep_out got %s\n", ep->name);
@@ -895,8 +897,12 @@ static int create_bulk_endpoints(struct acc_dev *dev,
 fail:
 	pr_err("could not allocate requests\n");
 	acc_free_all_requests(dev);
+	usb_ep_autoconfig_release(dev->ep_in);
+	dev->ep_in = NULL;
+	usb_ep_autoconfig_release(dev->ep_out);
+	dev->ep_out = NULL;
 
-	return -1;
+	return -ENOMEM;
 }
 
 static void acc_dequeue_rx(struct acc_dev *dev, struct usb_request *req)
@@ -1305,15 +1311,19 @@ static int __acc_function_bind(struct usb_configuration *c,
 
 	/* allocate interface ID(s) */
 	id = usb_interface_id(c, f);
-	if (id < 0)
+	if (id < 0) {
+		dev->cdev = NULL;
 		return id;
+	}
 	acc_interface_desc.bInterfaceNumber = id;
 
 	/* allocate endpoints */
 	ret = create_bulk_endpoints(dev, &acc_fullspeed_in_desc,
 			&acc_fullspeed_out_desc);
-	if (ret)
+	if (ret) {
+		dev->cdev = NULL;
 		return ret;
+	}
 
 	/* support high speed hardware */
 	acc_highspeed_in_desc.bEndpointAddress =
@@ -1337,6 +1347,11 @@ static int __acc_function_bind(struct usb_configuration *c,
 	if (ret) {
 		/* Cleanup requests allocated in create_bulk_endpoints() */
 		acc_free_all_requests(dev);
+		usb_ep_autoconfig_release(dev->ep_in);
+		dev->ep_in = NULL;
+		usb_ep_autoconfig_release(dev->ep_out);
+		dev->ep_out = NULL;
+		dev->cdev = NULL;
 		return ret;
 	}
 
@@ -1444,6 +1459,18 @@ static void acc_function_unbind(struct usb_configuration *c,
 	spin_unlock_irq(&dev->lock);
 
 	acc_free_all_requests(dev);
+
+	spin_lock_irqsave(&dev->ep_lock, flags);
+	if (dev->ep_in) {
+		usb_ep_autoconfig_release(dev->ep_in);
+		dev->ep_in = NULL;
+	}
+	if (dev->ep_out) {
+		usb_ep_autoconfig_release(dev->ep_out);
+		dev->ep_out = NULL;
+	}
+	dev->cdev = NULL;
+	spin_unlock_irqrestore(&dev->ep_lock, flags);
 
 	acc_hid_unbind(dev);
 }
@@ -1604,6 +1631,14 @@ static int acc_function_set_alt(struct usb_function *f,
 	dev->rx_epoch++;
 	spin_unlock(&dev->lock);
 
+	if (!dev->ep_in || !dev->ep_out) {
+		ret = -ENODEV;
+		goto err_unlock;
+	}
+
+	usb_ep_disable(dev->ep_in);
+	usb_ep_disable(dev->ep_out);
+
 	ret = config_ep_by_speed(cdev->gadget, f, dev->ep_in);
 	if (ret)
 		goto err_unlock;
@@ -1614,13 +1649,11 @@ static int acc_function_set_alt(struct usb_function *f,
 
 	ret = config_ep_by_speed(cdev->gadget, f, dev->ep_out);
 	if (ret)
-		goto err_unlock;
+		goto err_disable_in;
 
 	ret = usb_ep_enable(dev->ep_out);
-	if (ret) {
-		usb_ep_disable(dev->ep_in);
-		goto err_unlock;
-	}
+	if (ret)
+		goto err_disable_in;
 
 	spin_lock(&dev->lock);
 	dev->rx_cached = false;
@@ -1633,6 +1666,8 @@ static int acc_function_set_alt(struct usb_function *f,
 	wake_up(&dev->read_wq);
 	return 0;
 
+err_disable_in:
+	usb_ep_disable(dev->ep_in);
 err_unlock:
 	spin_unlock_irqrestore(&dev->ep_lock, flags);
 	wake_up(&dev->read_wq);
@@ -2077,7 +2112,7 @@ static int acc_setup(struct usb_function *f,
 	if (f->config != NULL && f->config->cdev != NULL)
 		return __acc_setup(f->config->cdev, ctrl);
 	else
-		return -1;
+		return -ENODEV;
 }
 
 static struct usb_function *acc_alloc(struct usb_function_instance *fi)
