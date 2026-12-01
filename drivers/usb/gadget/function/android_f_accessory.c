@@ -1033,7 +1033,10 @@ static ssize_t acc_write(struct file *fp, const char __user *buf,
 static long acc_ioctl(struct file *fp, unsigned int code, unsigned long value)
 {
 	struct acc_dev *dev = fp->private_data;
+	char buf[ACC_STRING_SIZE];
 	char *src = NULL;
+	unsigned long flags;
+	ssize_t len;
 	int ret;
 
 	switch (code) {
@@ -1056,15 +1059,27 @@ static long acc_ioctl(struct file *fp, unsigned int code, unsigned long value)
 		src = dev->serial;
 		break;
 	case ACCESSORY_IS_START_REQUESTED:
-		return dev->start_requested;
+		spin_lock_irqsave(&dev->lock, flags);
+		ret = dev->start_requested;
+		spin_unlock_irqrestore(&dev->lock, flags);
+		return ret;
 	case ACCESSORY_GET_AUDIO_MODE:
-		return dev->audio_mode;
+		spin_lock_irqsave(&dev->lock, flags);
+		ret = dev->audio_mode;
+		spin_unlock_irqrestore(&dev->lock, flags);
+		return ret;
 	}
 	if (!src)
 		return -ENOTTY;
 
-	ret = strlen(src) + 1;
-	if (copy_to_user((void __user *)value, src, ret))
+	spin_lock_irqsave(&dev->lock, flags);
+	len = strscpy(buf, src, sizeof(buf));
+	spin_unlock_irqrestore(&dev->lock, flags);
+	if (len < 0)
+		len = sizeof(buf) - 1;
+
+	ret = len + 1;
+	if (copy_to_user((void __user *)value, buf, ret))
 		ret = -EFAULT;
 	return ret;
 }
@@ -1104,7 +1119,7 @@ static const struct file_operations acc_fops = {
 	.read = acc_read,
 	.write = acc_write,
 	.unlocked_ioctl = acc_ioctl,
-	.compat_ioctl = acc_ioctl,
+	.compat_ioctl = compat_ptr_ioctl,
 	.open = acc_open,
 	.release = acc_release,
 };
@@ -1143,6 +1158,7 @@ static int __acc_function_bind(struct usb_configuration *c,
 	struct usb_composite_dev *cdev = c->cdev;
 	struct usb_string *us;
 	struct acc_dev *dev = func_to_dev(f);
+	unsigned long flags;
 	int id;
 	int ret;
 
@@ -1155,7 +1171,9 @@ static int __acc_function_bind(struct usb_configuration *c,
 		acc_interface_desc.iInterface = ret;
 		dev->cdev = c->cdev;
 	}
+	spin_lock_irqsave(&dev->lock, flags);
 	dev->start_requested = 0;
+	spin_unlock_irqrestore(&dev->lock, flags);
 
 	/* allocate interface ID(s) */
 	id = usb_interface_id(c, f);
