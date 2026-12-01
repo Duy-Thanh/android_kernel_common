@@ -1783,6 +1783,27 @@ void android_acc_disconnect(void)
 	put_acc_dev(dev);
 }
 
+void android_acc_reset(void)
+{
+	struct acc_dev *dev = get_acc_dev();
+	unsigned long flags;
+
+	if (!dev)
+		return;
+
+	spin_lock_irqsave(&dev->lock, flags);
+	WRITE_ONCE(dev->online, false);
+	dev->rx_cached = false;
+	dev->rx_epoch++;
+	if (kill_all_hid_devices_locked(dev))
+		acc_schedule_hid_work_locked(dev);
+	spin_unlock_irqrestore(&dev->lock, flags);
+
+	wake_up(&dev->read_wq);
+	wake_up(&dev->write_wq);
+	put_acc_dev(dev);
+}
+
 static bool acc_hid_lists_empty_locked(struct acc_dev *dev)
 {
 	return list_empty(&dev->hid_list) &&
