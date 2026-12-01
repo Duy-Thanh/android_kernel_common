@@ -74,6 +74,16 @@ struct acc_hid_dev {
 	bool initializing;
 };
 
+struct acc_file {
+	struct acc_dev *dev;
+	struct list_head list;
+	/*
+	 * Set to true when USB disconnects or the accessory function unbinds
+	 * or tears down while this file is open.
+	 */
+	bool disconnected;
+};
+
 struct acc_dev {
 	struct usb_function function;
 	struct usb_composite_dev *cdev;
@@ -92,11 +102,8 @@ struct acc_dev {
 	 */
 	bool online;
 
-	/*
-	 * disconnected indicates state of open & release
-	 * Set to true when we disconnect.
-	 */
-	bool disconnected;
+	/* list of open files */
+	struct list_head open_files;
 
 	/* strings sent by the host */
 	char manufacturer[ACC_STRING_SIZE];
@@ -420,6 +427,17 @@ static void acc_free_all_requests(struct acc_dev *dev)
 	}
 }
 
+static void acc_set_disconnected_locked(struct acc_dev *dev)
+{
+	struct acc_file *af;
+
+	list_for_each_entry(af, &dev->open_files, list)
+		WRITE_ONCE(af->disconnected, true);
+	WRITE_ONCE(dev->online, false);
+	dev->rx_cached = false;
+	dev->rx_epoch++;
+}
+
 static void acc_complete_in(struct usb_ep *ep, struct usb_request *req)
 {
 	struct acc_dev *dev = req->context;
@@ -433,8 +451,6 @@ static void acc_complete_in(struct usb_ep *ep, struct usb_request *req)
 	spin_lock_irqsave(&dev->lock, flags);
 	shutdown = (req->status == -ESHUTDOWN);
 	if (shutdown) {
-		pr_debug("set disconnected\n");
-		WRITE_ONCE(dev->disconnected, true);
 		WRITE_ONCE(dev->online, false);
 		dev->rx_cached = false;
 	}
@@ -461,8 +477,6 @@ static void acc_complete_out(struct usb_ep *ep, struct usb_request *req)
 	spin_lock_irqsave(&dev->lock, flags);
 	shutdown = (req->status == -ESHUTDOWN);
 	if (shutdown) {
-		pr_debug("set disconnected\n");
-		WRITE_ONCE(dev->disconnected, true);
 		WRITE_ONCE(dev->online, false);
 		dev->rx_cached = false;
 	}
@@ -926,7 +940,8 @@ static void acc_dequeue_rx(struct acc_dev *dev, struct usb_request *req)
 static ssize_t acc_read(struct file *fp, char __user *buf,
 	size_t count, loff_t *pos)
 {
-	struct acc_dev *dev = fp->private_data;
+	struct acc_file *af = fp->private_data;
+	struct acc_dev *dev = af->dev;
 	struct usb_request *req;
 	ssize_t r = count;
 	size_t data_length;
@@ -934,7 +949,7 @@ static ssize_t acc_read(struct file *fp, char __user *buf,
 	int ret = 0;
 
 	spin_lock_irq(&dev->lock);
-	if (dev->disconnected) {
+	if (af->disconnected) {
 		spin_unlock_irq(&dev->lock);
 		pr_debug("disconnected\n");
 		return -ENODEV;
@@ -948,13 +963,13 @@ static ssize_t acc_read(struct file *fp, char __user *buf,
 	/* we will block until we're online and rx_req is available */
 	pr_debug("waiting for online\n");
 	ret = wait_event_interruptible_lock_irq(dev->read_wq,
-			(dev->online && !dev->rx_req_busy) || dev->disconnected,
+			(dev->online && !dev->rx_req_busy) || af->disconnected,
 			dev->lock);
 	if (ret < 0) {
 		spin_unlock_irq(&dev->lock);
 		return ret;
 	}
-	if (dev->disconnected) {
+	if (af->disconnected) {
 		spin_unlock_irq(&dev->lock);
 		return -ENODEV;
 	}
@@ -987,7 +1002,7 @@ requeue_req:
 	 */
 	spin_lock_irq(&dev->ep_lock);
 	spin_lock(&dev->lock);
-	if (!dev->online || dev->disconnected || !dev->ep_out) {
+	if (!dev->online || af->disconnected || !dev->ep_out) {
 		spin_unlock(&dev->lock);
 		spin_unlock_irq(&dev->ep_lock);
 		r = -EIO;
@@ -1027,7 +1042,7 @@ requeue_req:
 	ret = wait_event_interruptible_lock_irq(dev->read_wq,
 						!dev->rx_in_flight ||
 						!dev->online ||
-						dev->disconnected,
+						af->disconnected,
 						dev->lock);
 	if (ret < 0) {
 		r = ret;
@@ -1037,7 +1052,7 @@ requeue_req:
 			spin_lock_irq(&dev->lock);
 		}
 		if (req->status == 0 && req->actual > 0 &&
-		    dev->online && !dev->disconnected &&
+		    dev->online && !af->disconnected &&
 		    dev->rx_epoch == rx_epoch)
 			dev->rx_cached = true;
 		spin_unlock_irq(&dev->lock);
@@ -1052,7 +1067,7 @@ requeue_req:
 	spin_unlock_irq(&dev->lock);
 
 copy_data:
-	if (READ_ONCE(dev->online) && !READ_ONCE(dev->disconnected) &&
+	if (READ_ONCE(dev->online) && !READ_ONCE(af->disconnected) &&
 	    req->status == 0) {
 		/* If we got a 0-len packet, throw it back and try again. */
 		if (req->actual == 0) {
@@ -1086,7 +1101,8 @@ done:
 static ssize_t acc_write(struct file *fp, const char __user *buf,
 	size_t count, loff_t *pos)
 {
-	struct acc_dev *dev = fp->private_data;
+	struct acc_file *af = fp->private_data;
+	struct acc_dev *dev = af->dev;
 	struct usb_request *req = NULL;
 	ssize_t written = 0;
 	unsigned int xfer;
@@ -1094,7 +1110,7 @@ static ssize_t acc_write(struct file *fp, const char __user *buf,
 	int ret;
 
 	spin_lock_irq(&dev->lock);
-	if (!dev->online || dev->disconnected) {
+	if (!dev->online || af->disconnected) {
 		spin_unlock_irq(&dev->lock);
 		pr_debug("disconnected or not online\n");
 		return -ENODEV;
@@ -1111,14 +1127,14 @@ static ssize_t acc_write(struct file *fp, const char __user *buf,
 		req = NULL;
 		spin_lock_irq(&dev->lock);
 		ret = wait_event_interruptible_lock_irq(dev->write_wq,
-			!dev->online || dev->disconnected ||
+			!dev->online || af->disconnected ||
 			!list_empty(&dev->tx_idle), dev->lock);
 		if (ret < 0) {
 			spin_unlock_irq(&dev->lock);
 			err = ret;
 			break;
 		}
-		if (!dev->online || dev->disconnected) {
+		if (!dev->online || af->disconnected) {
 			spin_unlock_irq(&dev->lock);
 			pr_debug("dev->error\n");
 			err = -EIO;
@@ -1136,7 +1152,7 @@ static ssize_t acc_write(struct file *fp, const char __user *buf,
 
 		spin_lock_irq(&dev->ep_lock);
 		spin_lock(&dev->lock);
-		if (!dev->online || dev->disconnected ||
+		if (!dev->online || af->disconnected ||
 		    !dev->ep_in || !dev->ep_in->maxpacket) {
 			spin_unlock(&dev->lock);
 			spin_unlock_irq(&dev->ep_lock);
@@ -1185,7 +1201,8 @@ static ssize_t acc_write(struct file *fp, const char __user *buf,
 
 static long acc_ioctl(struct file *fp, unsigned int code, unsigned long value)
 {
-	struct acc_dev *dev = fp->private_data;
+	struct acc_file *af = fp->private_data;
+	struct acc_dev *dev = af->dev;
 	char buf[ACC_STRING_SIZE];
 	char *src = NULL;
 	unsigned long flags;
@@ -1213,12 +1230,12 @@ static long acc_ioctl(struct file *fp, unsigned int code, unsigned long value)
 		break;
 	case ACCESSORY_IS_START_REQUESTED:
 		spin_lock_irqsave(&dev->lock, flags);
-		ret = dev->start_requested;
+		ret = af->disconnected ? -ENODEV : dev->start_requested;
 		spin_unlock_irqrestore(&dev->lock, flags);
 		return ret;
 	case ACCESSORY_GET_AUDIO_MODE:
 		spin_lock_irqsave(&dev->lock, flags);
-		ret = dev->audio_mode;
+		ret = af->disconnected ? -ENODEV : dev->audio_mode;
 		spin_unlock_irqrestore(&dev->lock, flags);
 		return ret;
 	}
@@ -1226,6 +1243,10 @@ static long acc_ioctl(struct file *fp, unsigned int code, unsigned long value)
 		return -ENOTTY;
 
 	spin_lock_irqsave(&dev->lock, flags);
+	if (af->disconnected) {
+		spin_unlock_irqrestore(&dev->lock, flags);
+		return -ENODEV;
+	}
 	len = strscpy(buf, src, sizeof(buf));
 	spin_unlock_irqrestore(&dev->lock, flags);
 	if (len < 0)
@@ -1240,28 +1261,52 @@ static long acc_ioctl(struct file *fp, unsigned int code, unsigned long value)
 static int acc_open(struct inode *ip, struct file *fp)
 {
 	struct acc_dev *dev = get_acc_dev();
+	struct acc_file *af;
+	unsigned long flags;
 
 	if (!dev)
 		return -ENODEV;
 
-	dev->disconnected = false;
-	fp->private_data = dev;
+	af = kzalloc(sizeof(*af), GFP_KERNEL);
+	if (!af) {
+		put_acc_dev(dev);
+		return -ENOMEM;
+	}
+
+	af->dev = dev;
+	af->disconnected = false;
+
+	spin_lock_irqsave(&dev->lock, flags);
+	if (dev->cleanup) {
+		spin_unlock_irqrestore(&dev->lock, flags);
+		kfree(af);
+		put_acc_dev(dev);
+		return -ENODEV;
+	}
+	list_add_tail(&af->list, &dev->open_files);
+	spin_unlock_irqrestore(&dev->lock, flags);
+
+	fp->private_data = af;
 	return 0;
 }
 
 static int acc_release(struct inode *ip, struct file *fp)
 {
-	struct acc_dev *dev = fp->private_data;
+	struct acc_file *af = fp->private_data;
+	struct acc_dev *dev;
+	unsigned long flags;
 
-	if (!dev)
+	if (!af)
 		return -ENOENT;
 
-	/* indicate that we are disconnected
-	 * still could be online so don't touch online flag
-	 */
-	dev->disconnected = true;
+	dev = af->dev;
+
+	spin_lock_irqsave(&dev->lock, flags);
+	list_del(&af->list);
+	spin_unlock_irqrestore(&dev->lock, flags);
 
 	fp->private_data = NULL;
+	kfree(af);
 	put_acc_dev(dev);
 	return 0;
 }
@@ -1415,16 +1460,6 @@ static bool acc_dead_hid_busy_locked(struct acc_dev *dev)
 	return false;
 }
 
-static void kill_all_hid_devices(struct acc_dev *dev)
-{
-	unsigned long flags;
-
-	spin_lock_irqsave(&dev->lock, flags);
-	if (kill_all_hid_devices_locked(dev))
-		acc_schedule_hid_work_locked(dev);
-	spin_unlock_irqrestore(&dev->lock, flags);
-}
-
 static void acc_drain_hid_devices(struct acc_dev *dev, bool force_schedule)
 {
 	spin_lock_irq(&dev->lock);
@@ -1455,9 +1490,7 @@ static void acc_function_unbind(struct usb_configuration *c,
 
 	spin_lock_irqsave(&dev->ep_lock, flags);
 	spin_lock(&dev->lock);
-	WRITE_ONCE(dev->online, false);
-	dev->rx_cached = false;
-	dev->rx_epoch++;
+	acc_set_disconnected_locked(dev);
 	spin_unlock(&dev->lock);
 
 	if (dev->ep_in)
@@ -1677,7 +1710,6 @@ static int acc_function_set_alt(struct usb_function *f,
 	spin_lock(&dev->lock);
 	dev->rx_cached = false;
 	WRITE_ONCE(dev->online, true);
-	WRITE_ONCE(dev->disconnected, false);
 	spin_unlock(&dev->lock);
 	spin_unlock_irqrestore(&dev->ep_lock, flags);
 
@@ -1702,7 +1734,6 @@ static void acc_function_disable(struct usb_function *f)
 
 	spin_lock_irqsave(&dev->ep_lock, flags);
 	spin_lock(&dev->lock);
-	WRITE_ONCE(dev->disconnected, true);
 	WRITE_ONCE(dev->online, false);
 	dev->rx_cached = false;
 	dev->rx_epoch++;
@@ -1744,6 +1775,7 @@ static int acc_init(void)
 	init_waitqueue_head(&dev->read_wq);
 	init_waitqueue_head(&dev->write_wq);
 	init_waitqueue_head(&dev->hid_wq);
+	INIT_LIST_HEAD(&dev->open_files);
 	INIT_LIST_HEAD(&dev->tx_idle);
 	INIT_LIST_HEAD(&dev->hid_list);
 	INIT_LIST_HEAD(&dev->new_hid_list);
@@ -1774,12 +1806,20 @@ static int acc_init(void)
 void android_acc_disconnect(void)
 {
 	struct acc_dev *dev = get_acc_dev();
+	unsigned long flags;
 
 	if (!dev)
 		return;
 
+	spin_lock_irqsave(&dev->lock, flags);
+	acc_set_disconnected_locked(dev);
 	/* unregister all HID devices if USB is disconnected */
-	kill_all_hid_devices(dev);
+	if (kill_all_hid_devices_locked(dev))
+		acc_schedule_hid_work_locked(dev);
+	spin_unlock_irqrestore(&dev->lock, flags);
+
+	wake_up(&dev->read_wq);
+	wake_up(&dev->write_wq);
 	put_acc_dev(dev);
 }
 
@@ -1828,7 +1868,11 @@ static void acc_cleanup(void)
 
 	spin_lock_irqsave(&dev->lock, flags);
 	dev->cleanup = true;
+	acc_set_disconnected_locked(dev);
 	spin_unlock_irqrestore(&dev->lock, flags);
+
+	wake_up(&dev->read_wq);
+	wake_up(&dev->write_wq);
 
 	/* Drain any registered or pending HID devices while parent is live */
 	for (;;) {
