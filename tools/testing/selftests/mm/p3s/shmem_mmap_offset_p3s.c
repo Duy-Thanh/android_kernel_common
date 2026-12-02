@@ -21,19 +21,29 @@ static bool correct_bytes(const unsigned char *mapping)
 }
 
 FIXTURE(shmem_offset) {
+	unsigned char *reservation;
 	unsigned char *mapping;
 };
 
 FIXTURE_SETUP(shmem_offset)
 {
-	self->mapping = mmap(NULL, TEST_LENGTH, PROT_READ,
-			     MAP_SHARED, test_fd, PROCESS_PAGE_SIZE);
-	ASSERT_NE(self->mapping, MAP_FAILED);
+	unsigned char *aligned;
+
+	self->reservation = MAP_FAILED;
+	self->mapping = MAP_FAILED;
+	aligned = map_aligned_prot(TEST_LENGTH, PROT_NONE, &self->reservation);
+	ASSERT_NE(aligned, MAP_FAILED);
+	/* Keep a non-congruent file VMA in 4KB mode for vm_slice_off coverage. */
+	self->mapping = mmap(aligned, TEST_LENGTH, PROT_READ,
+			     MAP_SHARED | MAP_FIXED, test_fd,
+			     PROCESS_PAGE_SIZE);
+	ASSERT_EQ(aligned, self->mapping);
 }
 
 FIXTURE_TEARDOWN(shmem_offset)
 {
-	munmap(self->mapping, TEST_LENGTH);
+	if (self->reservation != MAP_FAILED)
+		munmap(self->reservation, TEST_LENGTH + NATIVE_PAGE_SIZE);
 }
 
 TEST_F(shmem_offset, process_page_file_offset_keeps_bytes)

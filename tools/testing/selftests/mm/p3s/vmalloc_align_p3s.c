@@ -106,14 +106,20 @@ TEST_F(vmalloc_align, complete_native_backing_maps)
 
 static bool check_crossing_slice(int fd, unsigned int slice)
 {
-	unsigned char *map;
+	unsigned char *map, *reservation, *aligned;
 	bool ok = true;
 	size_t j;
 
-	map = mmap(NULL, NATIVE_PAGE_SIZE, PROT_READ, MAP_SHARED,
-		   fd, (off_t)slice * PROCESS_PAGE_SIZE);
-	if (map == MAP_FAILED)
+	aligned = map_aligned_prot(NATIVE_PAGE_SIZE, PROT_NONE, &reservation);
+	if (aligned == MAP_FAILED)
 		return false;
+	/* Keep a non-congruent file VMA in 4KB mode for vm_slice_off coverage. */
+	map = mmap(aligned, NATIVE_PAGE_SIZE, PROT_READ,
+		   MAP_SHARED | MAP_FIXED, fd, (off_t)slice * PROCESS_PAGE_SIZE);
+	if (map != aligned) {
+		munmap(reservation, 2 * NATIVE_PAGE_SIZE);
+		return false;
+	}
 	for (j = 0; j < NATIVE_PAGE_SIZE; j++) {
 		size_t pos = slice * PROCESS_PAGE_SIZE + j;
 		unsigned char expected =
@@ -125,7 +131,7 @@ static bool check_crossing_slice(int fd, unsigned int slice)
 			break;
 		}
 	}
-	munmap(map, NATIVE_PAGE_SIZE);
+	munmap(reservation, 2 * NATIVE_PAGE_SIZE);
 	return ok;
 }
 

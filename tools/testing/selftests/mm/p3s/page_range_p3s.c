@@ -42,6 +42,7 @@ FIXTURE(range_bytes) {
 	int fd;
 	int memfd;
 	unsigned char *anon;
+	unsigned char *file_res;
 	unsigned char *file;
 	size_t page;
 };
@@ -58,6 +59,11 @@ FIXTURE_VARIANT_ADD(range_bytes, file_pin) { .file = true, .pin = true };
 
 FIXTURE_SETUP(range_bytes)
 {
+	unsigned char *aligned;
+
+	self->memfd = -1;
+	self->anon = MAP_FAILED;
+	self->file_res = MAP_FAILED;
 	self->page = getpagesize();
 	self->fd = open_fixture();
 	if (self->fd < 0 && p3s_fixture_unavailable(errno))
@@ -69,11 +75,15 @@ FIXTURE_SETUP(range_bytes)
 	self->anon = mmap(NULL, 3 * NATIVE_PAGE_SIZE,
 			  PROT_READ | PROT_WRITE,
 			  MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-	self->file = mmap(NULL, 2 * NATIVE_PAGE_SIZE,
-			  PROT_READ | PROT_WRITE,
-			  MAP_SHARED, self->memfd, self->page);
+	aligned = map_aligned_prot(2 * NATIVE_PAGE_SIZE, PROT_NONE,
+				   &self->file_res);
 	ASSERT_NE(self->anon, MAP_FAILED);
-	ASSERT_NE(self->file, MAP_FAILED);
+	ASSERT_NE(aligned, MAP_FAILED);
+	/* Keep a non-congruent file VMA in 4KB mode to cover vm_slice_off. */
+	self->file = mmap(aligned, 2 * NATIVE_PAGE_SIZE,
+			  PROT_READ | PROT_WRITE,
+			  MAP_SHARED | MAP_FIXED, self->memfd, self->page);
+	ASSERT_EQ(aligned, self->file);
 	memset(self->anon, 0x31, self->page);
 	memset(self->anon + self->page, 0x72, self->page);
 	memset(self->file, 0x31, self->page);
@@ -82,10 +92,14 @@ FIXTURE_SETUP(range_bytes)
 
 FIXTURE_TEARDOWN(range_bytes)
 {
-	munmap(self->anon, 3 * NATIVE_PAGE_SIZE);
-	munmap(self->file, 2 * NATIVE_PAGE_SIZE);
-	close(self->memfd);
-	close(self->fd);
+	if (self->anon != MAP_FAILED)
+		munmap(self->anon, 3 * NATIVE_PAGE_SIZE);
+	if (self->file_res != MAP_FAILED)
+		munmap(self->file_res, 3 * NATIVE_PAGE_SIZE);
+	if (self->memfd >= 0)
+		close(self->memfd);
+	if (self->fd >= 0)
+		close(self->fd);
 }
 
 TEST_F(range_bytes, exact_byte_spans)

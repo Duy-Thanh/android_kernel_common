@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 #include <sys/vfs.h>
 
+#include "p3s_test.h"
 #define P3S_HARNESS_LAUNCH prepare_harness
 #define P3S_HARNESS_SETUP setup_harness
 #include "p3s_harness.h"
@@ -50,13 +51,17 @@ FIXTURE(thp_file) {
 	unsigned long thp_size;
 	size_t length;
 	off_t offset;
-	void *mapping;
+	unsigned char *reservation;
+	unsigned char *mapping;
 };
 
 FIXTURE_SETUP(thp_file)
 {
 	struct statfs fs;
+	unsigned char *aligned;
 
+	self->reservation = MAP_FAILED;
+	self->mapping = MAP_FAILED;
 	self->thp_size = read_thp_size();
 	if (!self->thp_size)
 		SKIP(return, "PMD THP size is unavailable");
@@ -64,14 +69,18 @@ FIXTURE_SETUP(thp_file)
 		SKIP(return, "test file lacks THP mmap alignment");
 	self->length = 2 * self->thp_size;
 	self->offset = getpagesize();
-	self->mapping = mmap(NULL, self->length, PROT_READ,
-			     MAP_PRIVATE, test_fd, self->offset);
-	ASSERT_NE(self->mapping, MAP_FAILED);
+	aligned = map_aligned_prot(self->length, PROT_NONE, &self->reservation);
+	ASSERT_NE(aligned, MAP_FAILED);
+	/* Keep a non-congruent file VMA in 4KB mode for vm_slice_off coverage. */
+	self->mapping = mmap(aligned, self->length, PROT_READ,
+			     MAP_PRIVATE | MAP_FIXED, test_fd, self->offset);
+	ASSERT_EQ(aligned, self->mapping);
 }
 
 FIXTURE_TEARDOWN(thp_file)
 {
-	munmap(self->mapping, self->length);
+	if (self->reservation != MAP_FAILED)
+		munmap(self->reservation, self->length + NATIVE_PAGE_SIZE);
 }
 
 TEST_F(thp_file, mapping_reads_requested_file_slice)

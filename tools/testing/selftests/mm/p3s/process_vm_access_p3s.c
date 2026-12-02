@@ -10,6 +10,7 @@
 #include <sys/uio.h>
 #include <sys/wait.h>
 
+#include "p3s_test.h"
 #define P3S_HARNESS_ROLE child_role
 #define P3S_HARNESS_DEFAULT_NATIVE 1
 #include "p3s_harness.h"
@@ -45,7 +46,9 @@ static bool buffer_is_value(const unsigned char *buffer, size_t length,
 static int run_child(int info_fd, int command_fd)
 {
 	unsigned char file_contents[TRANSFER_SIZE];
+	unsigned char *file_reservation;
 	unsigned char *file_mapping;
+	unsigned char *aligned;
 	unsigned char *mapping;
 	unsigned char *target;
 	struct child_info info;
@@ -78,10 +81,21 @@ static int run_child(int info_fd, int command_fd)
 		perror("child pwrite");
 		return EXIT_FAILURE;
 	}
-	file_mapping = mmap(NULL, TRANSFER_SIZE, PROT_READ | PROT_WRITE,
-			    MAP_SHARED, memfd, FILE_MAPPING_OFFSET);
-	if (file_mapping == MAP_FAILED) {
+	aligned = map_aligned_prot(TRANSFER_SIZE, PROT_NONE, &file_reservation);
+	if (aligned == MAP_FAILED) {
+		perror("child file reservation");
+		close(memfd);
+		munmap(mapping, MAPPING_SIZE);
+		return EXIT_FAILURE;
+	}
+	/* Keep a non-congruent file VMA in 4KB mode for vm_slice_off coverage. */
+	file_mapping = mmap(aligned, TRANSFER_SIZE, PROT_READ | PROT_WRITE,
+			    MAP_SHARED | MAP_FIXED, memfd, FILE_MAPPING_OFFSET);
+	if (file_mapping != aligned) {
 		perror("child file mmap");
+		munmap(file_reservation, TRANSFER_SIZE + NATIVE_PAGE_SIZE);
+		close(memfd);
+		munmap(mapping, MAPPING_SIZE);
 		return EXIT_FAILURE;
 	}
 
@@ -101,7 +115,7 @@ static int run_child(int info_fd, int command_fd)
 		  (buffer_is_value(file_mapping, PROCESS_PAGE_SIZE, 0x77) &&
 		   buffer_is_value(file_mapping + PROCESS_PAGE_SIZE,
 				   PROCESS_PAGE_SIZE, 0x88)));
-	munmap(file_mapping, TRANSFER_SIZE);
+	munmap(file_reservation, TRANSFER_SIZE + NATIVE_PAGE_SIZE);
 	close(memfd);
 	munmap(mapping, MAPPING_SIZE);
 	return passed ? EXIT_SUCCESS : EXIT_FAILURE;
@@ -147,7 +161,8 @@ static bool start_child(FIXTURE_DATA(process_vm_access) *self)
 	ready = read_full(info_pipe[0], &self->info, sizeof(self->info));
 	if (ready && (self->info.page_size != PROCESS_PAGE_SIZE ||
 		      (self->info.anon_address & (NATIVE_PAGE_SIZE - 1)) !=
-		      3 * PROCESS_PAGE_SIZE))
+		      3 * PROCESS_PAGE_SIZE ||
+		      (self->info.file_address & (NATIVE_PAGE_SIZE - 1)) != 0))
 		ready = false;
 	if (ready) {
 		self->command_fd = command_pipe[1];
