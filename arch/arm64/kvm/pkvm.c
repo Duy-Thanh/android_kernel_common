@@ -1105,6 +1105,9 @@ void pkvm_host_reclaim_page(struct kvm *kvm, phys_addr_t ipa)
 	struct mm_struct *mm = kvm->mm;
 	struct kvm_pinned_page *ppage;
 
+	if (!kvm_vm_is_protected(kvm))
+		return;
+
 	write_lock(&kvm->mmu_lock);
 	ppage = kvm_pinned_pages_iter_first(&kvm->arch.pkvm.pinned_pages,
 					   ipa, ipa + PAGE_SIZE - 1);
