@@ -363,7 +363,7 @@ static bool create_device(char *device_path, size_t size, bool *created)
 }
 
 static bool mapping_policy(const char *device, void *hint,
-			   unsigned long offset, bool reject)
+			   unsigned long offset, int map_flags, bool reject)
 {
 	int fd = open(device, O_RDWR | O_CLOEXEC);
 	void *mapping;
@@ -373,7 +373,8 @@ static bool mapping_policy(const char *device, void *hint,
 	if (fd < 0)
 		return false;
 	errno = 0;
-	mapping = mmap(hint, BINDER_VM_SIZE, PROT_READ, MAP_SHARED, fd, offset);
+	mapping = mmap(hint, BINDER_VM_SIZE, PROT_READ,
+		       MAP_SHARED | map_flags, fd, offset);
 	error = errno;
 	ok = reject ? mapping == MAP_FAILED && error == EINVAL :
 		mapping != MAP_FAILED &&
@@ -392,17 +393,26 @@ FIXTURE(binder_policy) {
 FIXTURE_VARIANT(binder_policy) {
 	void *hint;
 	unsigned long offset;
+	int map_flags;
 	bool reject;
 };
 
 FIXTURE_VARIANT_ADD(binder_policy, unaligned_hint) {
-	.hint = BINDER_VM_HINT + USER_PAGE_SIZE, .reject = true,
+	.hint = BINDER_VM_HINT + USER_PAGE_SIZE,
+	.map_flags = MAP_FIXED_NOREPLACE,
+	.reject = true,
 };
 FIXTURE_VARIANT_ADD(binder_policy, offset_4k) {
-	.offset = USER_PAGE_SIZE, .reject = true,
+	.hint = BINDER_VM_HINT,
+	.offset = USER_PAGE_SIZE,
+	.map_flags = MAP_FIXED_NOREPLACE,
+	.reject = true,
 };
 FIXTURE_VARIANT_ADD(binder_policy, offset_12k) {
-	.offset = 3 * USER_PAGE_SIZE, .reject = true,
+	.hint = BINDER_VM_HINT,
+	.offset = 3 * USER_PAGE_SIZE,
+	.map_flags = MAP_FIXED_NOREPLACE,
+	.reject = true,
 };
 FIXTURE_VARIANT_ADD(binder_policy, offset_16k) {
 	.offset = NATIVE_PAGE_SIZE,
@@ -423,7 +433,8 @@ TEST_F(binder_policy, mapping_obeys_native_alignment)
 	ASSERT_TRUE(create_device(self->device_path,
 				  sizeof(self->device_path), &self->created));
 	EXPECT_TRUE(mapping_policy(self->device_path, variant->hint,
-				   variant->offset, variant->reject));
+				   variant->offset, variant->map_flags,
+				   variant->reject));
 }
 
 struct tail_result {
