@@ -96,6 +96,7 @@ TEST(automatic_growth_retains_file_offset_and_bytes)
 	ASSERT_EQ(source + GROW_OLD_SIZE, guard);
 	moved = mremap(source, GROW_OLD_SIZE, GROW_NEW_SIZE, MREMAP_MAYMOVE);
 	ASSERT_NE(moved, MAP_FAILED);
+	EXPECT_EQ(PROCESS_PAGE_SIZE, (uintptr_t)moved & (NATIVE_PAGE_SIZE - 1));
 	EXPECT_EQ(PROCESS_PAGE_SIZE, p3s_maps_offset(moved));
 	EXPECT_EQ(head, moved[0]);
 	EXPECT_EQ(tail, moved[GROW_NEW_SIZE - PROCESS_PAGE_SIZE]);
@@ -103,6 +104,36 @@ TEST(automatic_growth_retains_file_offset_and_bytes)
 	munmap(moved, GROW_NEW_SIZE);
 	munmap(reservation, GROW_NEW_SIZE + 2 * NATIVE_PAGE_SIZE);
 	close(fd);
+}
+
+TEST(non_congruent_shared_anon_growth_lands_native_aligned)
+{
+	const unsigned char sentinel = 0x7e;
+	unsigned char *source, *guard, *moved;
+	void *reservation;
+	uintptr_t aligned;
+
+	reservation = mmap(NULL, 3 * NATIVE_PAGE_SIZE, PROT_NONE,
+			   MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+	ASSERT_NE(reservation, MAP_FAILED);
+	aligned = ((uintptr_t)reservation + NATIVE_PAGE_SIZE - 1) &
+		  ~(uintptr_t)(NATIVE_PAGE_SIZE - 1);
+	source = mmap((void *)(aligned + PROCESS_PAGE_SIZE), NATIVE_PAGE_SIZE,
+		      PROT_READ | PROT_WRITE,
+		      MAP_SHARED | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+	ASSERT_EQ((void *)(aligned + PROCESS_PAGE_SIZE), source);
+	source[0] = sentinel;
+	guard = mmap(source + NATIVE_PAGE_SIZE, PROCESS_PAGE_SIZE, PROT_NONE,
+		     MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+	ASSERT_EQ(source + NATIVE_PAGE_SIZE, guard);
+	moved = mremap(source, NATIVE_PAGE_SIZE, 2 * NATIVE_PAGE_SIZE,
+		       MREMAP_MAYMOVE);
+	ASSERT_NE(moved, MAP_FAILED);
+	EXPECT_EQ(0UL, (uintptr_t)moved & (NATIVE_PAGE_SIZE - 1));
+	EXPECT_EQ(sentinel, moved[0]);
+
+	munmap(moved, 2 * NATIVE_PAGE_SIZE);
+	munmap(reservation, 3 * NATIVE_PAGE_SIZE);
 }
 
 FIXTURE(partial_file_move) {
