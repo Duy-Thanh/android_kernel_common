@@ -463822,6 +463822,15 @@ elf_symbol {
   full_name: "sget_dev"
 }
 elf_symbol {
+  id: 0x7a7e6bff
+  name: "sha1"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x6763656c
+  type_id: 0x1c88d480
+  full_name: "sha1"
+}
+elf_symbol {
   id: 0xc3ce837d
   name: "sha1_final"
   is_defined: true
@@ -489760,6 +489769,7 @@ interface {
   symbol_id: 0x8525915d
   symbol_id: 0xe5950caf
   symbol_id: 0xf023e34c
+  symbol_id: 0x7a7e6bff
   symbol_id: 0xc3ce837d
   symbol_id: 0x0b4df89e
   symbol_id: 0x87ab4ba2
