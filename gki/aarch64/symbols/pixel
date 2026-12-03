@@ -1720,6 +1720,7 @@
   netif_rx
   netif_tx_wake_queue
   netlink_broadcast_filtered
+  netlink_capable
   __netlink_kernel_create
   netlink_kernel_release
   netlink_register_notifier
