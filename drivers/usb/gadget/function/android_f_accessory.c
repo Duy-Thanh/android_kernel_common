@@ -444,12 +444,13 @@ static void acc_complete_out(struct usb_ep *ep, struct usb_request *req)
 	put_acc_dev(dev);
 }
 
-static void acc_complete_setup_noop(struct usb_ep *ep, struct usb_request *req)
+static void acc_complete_ep0_default(struct usb_ep *ep, struct usb_request *req)
 {
-	/*
-	 * Default no-op function when nothing needs to be done for the
-	 * setup request
-	 */
+	struct usb_composite_dev *cdev = req->context;
+
+	if (cdev && cdev->req == req)
+		cdev->setup_pending = false;
+	req->context = NULL;
 }
 
 static void acc_complete_ep0_finish(struct usb_ep *ep, struct usb_request *req)
@@ -460,7 +461,7 @@ static void acc_complete_ep0_finish(struct usb_ep *ep, struct usb_request *req)
 		if (cdev->req == req)
 			cdev->setup_pending = false;
 	}
-	req->complete = acc_complete_setup_noop;
+	req->complete = acc_complete_ep0_default;
 	req->context = NULL;
 }
 
