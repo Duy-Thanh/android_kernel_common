@@ -375642,6 +375642,13 @@ function {
   parameter_id: 0x0057b869
 }
 function {
+  id: 0x9bbd2995
+  return_type_id: 0x6720d32f
+  parameter_id: 0x18bd6530
+  parameter_id: 0x04c02b90
+  parameter_id: 0x064d6086
+}
+function {
   id: 0x9bbd58e3
   return_type_id: 0x6720d32f
   parameter_id: 0x18bd6530
@@ -398097,6 +398104,15 @@ elf_symbol {
   full_name: "__traceiter_android_vh_copy_process"
 }
 elf_symbol {
+  id: 0x4f93f2b1
+  name: "__traceiter_android_vh_count_shadow_nodes"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xdd4d00ed
+  type_id: 0x9bbd2995
+  full_name: "__traceiter_android_vh_count_shadow_nodes"
+}
+elf_symbol {
   id: 0x21cae9c7
   name: "__traceiter_android_vh_count_workingset_refault"
   is_defined: true
@@ -406537,6 +406553,15 @@ elf_symbol {
   crc: 0x57962c48
   type_id: 0x18ccbd2c
   full_name: "__tracepoint_android_vh_copy_process"
+}
+elf_symbol {
+  id: 0xc54bd9cf
+  name: "__tracepoint_android_vh_count_shadow_nodes"
+  is_defined: true
+  symbol_type: OBJECT
+  crc: 0x57962c48
+  type_id: 0x18ccbd2c
+  full_name: "__tracepoint_android_vh_count_shadow_nodes"
 }
 elf_symbol {
   id: 0xbe784d1d
@@ -482669,6 +482694,7 @@ interface {
   symbol_id: 0xa4527895
   symbol_id: 0x6a6d764a
   symbol_id: 0x63b166c2
+  symbol_id: 0x4f93f2b1
   symbol_id: 0x21cae9c7
   symbol_id: 0x4d4171e3
   symbol_id: 0xceeb829a
@@ -483607,6 +483633,7 @@ interface {
   symbol_id: 0x9d49459f
   symbol_id: 0x74ff0a60
   symbol_id: 0xe054bfe0
+  symbol_id: 0xc54bd9cf
   symbol_id: 0xbe784d1d
   symbol_id: 0x46bcbbc9
   symbol_id: 0xb8dc863c
