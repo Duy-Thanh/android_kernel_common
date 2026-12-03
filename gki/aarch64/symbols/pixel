@@ -1526,6 +1526,7 @@
   kthread_mod_delayed_work
   kthread_park
   kthread_parkme
+  kthread_queue_delayed_work
   kthread_queue_work
   kthread_set_per_cpu
   kthread_should_park
