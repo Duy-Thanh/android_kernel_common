@@ -274381,6 +274381,11 @@ function {
   parameter_id: 0xf435685e
 }
 function {
+  id: 0x10689f5d
+  return_type_id: 0x48b5725f
+  parameter_id: 0x03c33b38
+}
+function {
   id: 0x106abb3d
   return_type_id: 0x48b5725f
   parameter_id: 0x0258f96e
@@ -324487,6 +324492,15 @@ elf_symbol {
   full_name: "ktime_get_seconds"
 }
 elf_symbol {
+  id: 0x01b49a38
+  name: "ktime_get_snapshot"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x5ec75227
+  type_id: 0x10689f5d
+  full_name: "ktime_get_snapshot"
+}
+elf_symbol {
   id: 0xbe2a589c
   name: "ktime_get_ts64"
   is_defined: true
@@ -344399,6 +344413,7 @@ interface {
   symbol_id: 0xa662e905
   symbol_id: 0xc78c2710
   symbol_id: 0x0614b92e
+  symbol_id: 0x01b49a38
   symbol_id: 0xbe2a589c
   symbol_id: 0xf03cc7d6
   symbol_id: 0x6b9f4e08
