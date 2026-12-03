@@ -754,21 +754,22 @@ static int acc_register_hid(struct acc_dev *dev, int id, int desc_length)
 			id <= 0 || id > MAX_HID_DEVICES)
 		return -EINVAL;
 
-	new_hid = acc_hid_new(id, desc_length);
-	if (!new_hid)
-		return -ENOMEM;
-
 	spin_lock_irqsave(&dev->lock, flags);
 	if (dev->cleanup) {
 		spin_unlock_irqrestore(&dev->lock, flags);
-		acc_hid_delete(new_hid);
 		return -ENODEV;
 	}
 	if (dev->dead_hid_count >= MAX_HID_DEVICES) {
 		spin_unlock_irqrestore(&dev->lock, flags);
-		acc_hid_delete(new_hid);
 		return -EBUSY;
 	}
+
+	new_hid = acc_hid_new(id, desc_length);
+	if (!new_hid) {
+		spin_unlock_irqrestore(&dev->lock, flags);
+		return -ENOMEM;
+	}
+
 	/* replace HID if one already exists with this ID */
 	hid = acc_hid_get_locked(&dev->hid_list, id);
 	if (!hid)
