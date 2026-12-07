@@ -10,6 +10,7 @@
 #include <linux/arm-smccc.h>
 #include <linux/array_size.h>
 #include <linux/cacheflush.h>
+#include <linux/device.h>
 #include <linux/init.h>
 #include <linux/io.h>
 #include <linux/mem_encrypt.h>
@@ -76,6 +77,15 @@ static const struct arm64_mem_crypt_ops pkvm_crypt_ops = {
 	.encrypt	= pkvm_set_memory_encrypted,
 	.decrypt	= pkvm_set_memory_decrypted,
 };
+
+/*
+ * A device behind an IOMMU is assigned to the guest and does DMA to private
+ * memory. The other devices are emulated by the host and need shared memory.
+ */
+bool pkvm_force_dma_unencrypted(struct device *dev)
+{
+	return !device_iommu_mapped(dev);
+}
 
 static int mmio_guard_ioremap_hook(phys_addr_t phys, size_t size,
 				   pgprot_t *prot)
