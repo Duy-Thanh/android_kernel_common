@@ -601,7 +601,8 @@ unsigned long ksys_mmap_pgoff(unsigned long addr, unsigned long len,
 			return -EBADF;
 		if (is_file_hugepages(file)) {
 			len = ALIGN(len, huge_page_size(hstate_file(file)));
-		} else if (unlikely(flags & MAP_HUGETLB)) {
+		} else if (unlikely((flags & MAP_HUGETLB) &&
+				    !is_map_pt_shared(flags))) {
 			retval = -EINVAL;
 			goto out_fput;
 		}

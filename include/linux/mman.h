@@ -32,6 +32,20 @@
 #define MAP_SYNC 0
 #endif
 
+#define MAP_PT_SHARED MAP_HUGETLB
+
+/*
+ * MAP_PT_SHARED aliases MAP_HUGETLB, so exclude anonymous mappings and
+ * MAP_HUGE_* size bits to keep HugeTLB requests on their -EINVAL path.
+ */
+static inline bool is_map_pt_shared(unsigned long flags)
+{
+	return IS_ENABLED(CONFIG_PTSHARE) &&
+	       (flags & MAP_PT_SHARED) &&
+	       !(flags & MAP_ANONYMOUS) &&
+	       !((flags >> MAP_HUGE_SHIFT) & MAP_HUGE_MASK);
+}
+
 /*
  * The historical set of flags that all mmap implementations implicitly
  * support when a ->mmap_validate() op is not provided in file_operations.
@@ -152,12 +166,25 @@ calc_vm_prot_bits(unsigned long prot, unsigned long pkey)
 static inline vm_flags_t
 calc_vm_flag_bits(struct file *file, unsigned long flags)
 {
+	vm_flags_t vm_flags = 0;
+
+	if (is_map_pt_shared(flags)) {
+		vm_flags |= VM_PT_SHARED;
+
+		/*
+		 * Clear the aliased bit so arch_calc_vm_flag_bits() does not
+		 * treat it as MAP_HUGETLB (for example arm64 VM_MTE_ALLOWED).
+		 */
+		flags &= ~MAP_PT_SHARED;
+	}
+
 	return _calc_vm_trans(flags, MAP_GROWSDOWN,  VM_GROWSDOWN ) |
 	       _calc_vm_trans(flags, MAP_LOCKED,     VM_LOCKED    ) |
 	       _calc_vm_trans(flags, MAP_SYNC,	     VM_SYNC      ) |
 #ifdef CONFIG_TRANSPARENT_HUGEPAGE
 	       _calc_vm_trans(flags, MAP_STACK,	     VM_NOHUGEPAGE) |
 #endif
+	       vm_flags |
 	       arch_calc_vm_flag_bits(file, flags);
 }
 
