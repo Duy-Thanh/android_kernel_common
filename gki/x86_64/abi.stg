@@ -283641,6 +283641,15 @@ function {
   parameter_id: 0x29459f81
 }
 function {
+  id: 0x48f8ec98
+  return_type_id: 0x04ca9246
+  parameter_id: 0x0258f96e
+  parameter_id: 0x347303b4
+  parameter_id: 0x3e10b518
+  parameter_id: 0x18bd6530
+  parameter_id: 0x3f54a013
+}
+function {
   id: 0x49205c94
   return_type_id: 0x39470e64
   parameter_id: 0x22cee855
@@ -314531,6 +314540,15 @@ elf_symbol {
   full_name: "devm_spi_register_controller"
 }
 elf_symbol {
+  id: 0x0dd13028
+  name: "devm_thermal_of_cooling_device_register"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x89b05d92
+  type_id: 0x48f8ec98
+  full_name: "devm_thermal_of_cooling_device_register"
+}
+elf_symbol {
   id: 0xf4be3f1a
   name: "devres_add"
   is_defined: true
@@ -343297,6 +343315,7 @@ interface {
   symbol_id: 0x80f3553b
   symbol_id: 0xf3c9734f
   symbol_id: 0x6c9a6915
+  symbol_id: 0x0dd13028
   symbol_id: 0xf4be3f1a
   symbol_id: 0x2f22f242
   symbol_id: 0xfe668bbf

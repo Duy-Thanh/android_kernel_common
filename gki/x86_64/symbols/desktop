@@ -583,6 +583,7 @@
   __devm_spi_alloc_controller
   devm_spi_mem_dirmap_create
   devm_spi_register_controller
+  devm_thermal_of_cooling_device_register
   __devm_v4l2_sensor_clk_get
   _dev_notice
   dev_open
