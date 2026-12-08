@@ -6,6 +6,7 @@
 #include <linux/mm.h>
 #include <linux/efi.h>
 #include <linux/export.h>
+#include <linux/ptshare.h>
 #include <asm/tlbflush.h>
 
 static inline bool mm_is_user(struct mm_struct *mm)
@@ -18,6 +19,14 @@ static inline bool mm_is_user(struct mm_struct *mm)
 	 */
 	if (unlikely(mm_is_efi(mm)))
 		return false;
+
+	/*
+	 * Shadow MMs share PTEs across client ASIDs, so contpte
+	 * break-before-make invalidations cannot target only the shadow MM.
+	 */
+	if (unlikely(mm_is_ptshare_shadow(mm)))
+		return false;
+
 	return mm != &init_mm;
 }
 
