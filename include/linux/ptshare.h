@@ -178,6 +178,21 @@ static inline bool mm_shares_pagetables(const struct mm_struct *mm)
 }
 
 /**
+ * ptshare_allow_mmu_notifier - Check whether an MM may register a notifier
+ * @mm: The MM to check.
+ *
+ * Context: Caller holds @mm->mmap_lock for write.
+ * Return: true if @mm may register an mmu_notifier, false if it shares
+ * page tables.
+ */
+static inline bool ptshare_allow_mmu_notifier(const struct mm_struct *mm)
+{
+	mmap_assert_write_locked(mm);
+
+	return !mm_shares_pagetables(mm);
+}
+
+/**
  * ptshare_put_vma - Drop the shadow VMA reference of a client VMA
  * @vma: A VMA that is being freed or unshared.
  *
@@ -594,6 +609,11 @@ static inline void ptshare_vma_init_from(struct vm_area_struct *dest,
 static inline bool mm_shares_pagetables(const struct mm_struct *mm)
 {
 	return false;
+}
+
+static inline bool ptshare_allow_mmu_notifier(const struct mm_struct *mm)
+{
+	return true;
 }
 
 static inline void ptshare_put_vma(struct vm_area_struct *vma)

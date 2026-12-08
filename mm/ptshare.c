@@ -342,6 +342,17 @@ int __ptshare_validate_mmap(struct file *file, unsigned long addr,
 		return 0;
 	}
 
+	/*
+	 * Holding mmap_lock for write here and in __mmu_notifier_register(),
+	 * which checks ptshare_allow_mmu_notifier(), serializes page table
+	 * sharing against notifier registration. mm_has_notifiers() stays true
+	 * until __mmdrop() even after all notifiers unregister, so this also
+	 * rejects sharing on MMs where an interval notifier could later attach
+	 * without calling __mmu_notifier_register() or taking mmap_lock.
+	 */
+	if (mm_has_notifiers(current->mm))
+		return -EBUSY;
+
 	desc = rcu_dereference_protected(current->mm->ptshare_desc,
 					 lockdep_is_held(&current->mm->mmap_lock));
 

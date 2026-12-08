@@ -11,6 +11,7 @@
 #include <linux/mmu_notifier.h>
 #include <linux/export.h>
 #include <linux/mm.h>
+#include <linux/ptshare.h>
 #include <linux/err.h>
 #include <linux/interval_tree.h>
 #include <linux/srcu.h>
@@ -614,6 +615,9 @@ int __mmu_notifier_register(struct mmu_notifier *subscription,
 			 (subscription->ops->invalidate_range_start ||
 			  subscription->ops->invalidate_range_end))))
 		return -EINVAL;
+
+	if (!ptshare_allow_mmu_notifier(mm))
+		return -EBUSY;
 
 	if (!mm->notifier_subscriptions) {
 		/*
