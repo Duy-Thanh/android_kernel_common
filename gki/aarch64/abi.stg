@@ -355663,6 +355663,13 @@ function {
   parameter_id: 0x914dbfdc
 }
 function {
+  id: 0x8803645e
+  return_type_id: 0x11d5f30c
+  parameter_id: 0x2cae7fa9
+  parameter_id: 0x1e41b656
+  parameter_id: 0x4585663f
+}
+function {
   id: 0x880a3e61
   return_type_id: 0x120540d1
   parameter_id: 0x120540d1
@@ -440932,6 +440939,16 @@ elf_symbol {
   full_name: "iommu_attach_group"
 }
 elf_symbol {
+  id: 0xea615141
+  name: "iommu_attach_handle_get"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x58e85b62
+  namespace: "IOMMUFD_INTERNAL"
+  type_id: 0x8803645e
+  full_name: "iommu_attach_handle_get"
+}
+elf_symbol {
   id: 0xd81a7d03
   name: "iommu_detach_device"
   is_defined: true
@@ -487445,6 +487462,7 @@ interface {
   symbol_id: 0xd24a70f6
   symbol_id: 0x396b0c47
   symbol_id: 0xe80863b1
+  symbol_id: 0xea615141
   symbol_id: 0xd81a7d03
   symbol_id: 0x0566bca1
   symbol_id: 0xc578c7af

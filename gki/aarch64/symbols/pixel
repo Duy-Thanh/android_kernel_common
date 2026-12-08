@@ -1359,6 +1359,7 @@
   iommu_attach_device
   iommu_attach_device_pasid
   iommu_attach_group
+  iommu_attach_handle_get
   iommu_detach_device
   iommu_detach_device_pasid
   iommu_device_register
