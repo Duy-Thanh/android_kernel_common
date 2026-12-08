@@ -1335,12 +1335,19 @@ extern struct workqueue_struct *mm_percpu_wq;
 #ifdef CONFIG_ARCH_WANT_BATCHED_UNMAP_TLB_FLUSH
 void try_to_unmap_flush(void);
 void try_to_unmap_flush_dirty(void);
+void set_tlb_ubc_flush_pending(struct mm_struct *mm, pte_t pteval,
+			       unsigned long start, unsigned long end);
 void flush_tlb_batched_pending(struct mm_struct *mm);
 #else
 static inline void try_to_unmap_flush(void)
 {
 }
 static inline void try_to_unmap_flush_dirty(void)
+{
+}
+static inline void set_tlb_ubc_flush_pending(struct mm_struct *mm, pte_t pteval,
+					     unsigned long start,
+					     unsigned long end)
 {
 }
 static inline void flush_tlb_batched_pending(struct mm_struct *mm)
