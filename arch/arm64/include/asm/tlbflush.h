@@ -337,7 +337,11 @@ static inline void flush_tlb_all(void)
 	isb();
 }
 
-static inline void flush_tlb_mm(struct mm_struct *mm)
+/*
+ * Like flush_tlb_mm(), without the trailing sync or secondary-TLB
+ * invalidation.
+ */
+static inline void __flush_tlb_mm_nosync(struct mm_struct *mm)
 {
 	unsigned long asid;
 
@@ -345,6 +349,11 @@ static inline void flush_tlb_mm(struct mm_struct *mm)
 	asid = __TLBI_VADDR(0, ASID(mm));
 	__tlbi(aside1is, asid);
 	__tlbi_user(aside1is, asid);
+}
+
+static inline void flush_tlb_mm(struct mm_struct *mm)
+{
+	__flush_tlb_mm_nosync(mm);
 	__tlbi_sync_s1ish(mm);
 	mmu_notifier_arch_invalidate_secondary_tlbs(mm, 0, -1UL);
 }
