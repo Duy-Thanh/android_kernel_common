@@ -19,7 +19,6 @@ _COMMON_GKI_MODULES_LIST = [
     "drivers/char/virtio_console.ko",
     "drivers/gnss/gnss.ko",
     "drivers/misc/open-dice.ko",
-    "drivers/misc/vcpu_stall_detector.ko",
     "drivers/net/can/dev/can-dev.ko",
     "drivers/net/can/slcan/slcan.ko",
     "drivers/net/can/vcan.ko",
@@ -99,6 +98,7 @@ _RUST_GKI_MODULES_LIST = [
 
 _ARM_GKI_MODULES_LIST = [
     # keep sorted
+    "drivers/misc/vcpu_stall_detector.ko",
 ]
 
 _ARM64_GKI_MODULES_LIST = [
@@ -111,6 +111,7 @@ _ARM64_GKI_MODULES_LIST = [
     "drivers/hwtracing/coresight/coresight-funnel.ko",
     "drivers/hwtracing/coresight/coresight-replicator.ko",
     "drivers/hwtracing/coresight/coresight-trbe.ko",
+    "drivers/misc/vcpu_stall_detector.ko",
 ]
 
 _X86_GKI_MODULES_LIST = [
@@ -224,7 +225,6 @@ _KUNIT_COMMON_MODULES_LIST = [
     "drivers/hid/hid-uclogic-test.ko",
     "drivers/iio/test/iio-test-format.ko",
     "drivers/input/tests/input_test.ko",
-    "drivers/of/of_kunit_helpers.ko",
     "drivers/rtc/test_rtc_lib.ko",
     "fs/ext4/ext4-test.ko",
     "fs/fat/fat_test.ko",
@@ -265,6 +265,12 @@ _KUNIT_CLK_MODULES_LIST = [
     "drivers/clk/clk_kunit_helpers.ko",
 ]
 
+# KUnit modules that depend on OF
+_KUNIT_OF_MODULES_LIST = [
+    # keep sorted
+    "drivers/of/of_kunit_helpers.ko",
+]
+
 # KUnit modules that depend on RUST && 64BIT
 _KUNIT_RUST_MODULES_LIST = [
     # keep sorted
@@ -290,9 +296,9 @@ def _get_kunit_modules_list_minus_select(arch, map_each):
 
     kunit_modules_list = _KUNIT_FRAMEWORK_MODULES + _KUNIT_COMMON_MODULES_LIST
     if arch == "arm":
-        kunit_modules_list += _KUNIT_CLK_MODULES_LIST
+        kunit_modules_list += _KUNIT_CLK_MODULES_LIST + _KUNIT_OF_MODULES_LIST
     elif arch == "arm64":
-        kunit_modules_list += _KUNIT_CLK_MODULES_LIST + _KUNIT_RUST_MODULES_LIST
+        kunit_modules_list += _KUNIT_CLK_MODULES_LIST + _KUNIT_OF_MODULES_LIST + _KUNIT_RUST_MODULES_LIST
     elif arch == "i386":
         kunit_modules_list.append("drivers/clk/clk_kunit_helpers.ko")
     elif arch == "x86_64":
