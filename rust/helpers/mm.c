@@ -23,6 +23,11 @@ __rust_helper bool rust_helper_mmget_not_zero(struct mm_struct *mm)
 	return mmget_not_zero(mm);
 }
 
+__rust_helper bool rust_helper_mm_has_users(const struct mm_struct *mm)
+{
+	return atomic_read(&mm->mm_users) > 0;
+}
+
 __rust_helper void rust_helper_mmap_read_lock(struct mm_struct *mm)
 {
 	mmap_read_lock(mm);
