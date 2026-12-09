@@ -13,6 +13,7 @@
  * Author: Kalesh Singh <kaleshsingh@google.com>
  */
 #include <linux/ptshare.h>
+#include <linux/blkdev.h>
 #include <linux/cred.h>
 #include <linux/file.h>
 #include <linux/mmap_lock.h>
@@ -1343,6 +1344,102 @@ static void ptshare_unbind_active_memcg(struct mem_cgroup *memcg,
 	mem_cgroup_put(memcg);
 }
 
+static bool ptshare_can_map_eof_zeropage(struct vm_fault *vmf,
+					 struct mm_struct *client_mm)
+{
+	struct vm_area_struct *vma = vmf->vma;
+	pgoff_t max_idx, eof_pages, fault_pages;
+	struct super_block *sb;
+	struct inode *inode;
+	loff_t size;
+
+	if (WARN_ON_ONCE(!vma->vm_file))
+		return false;
+
+	/* Do not map zero pages into executable VMAs. */
+	if (vma->vm_flags & VM_EXEC)
+		return false;
+
+	if (mm_forbids_zeropage(client_mm))
+		return false;
+
+	/*
+	 * Require an fs-verity inode or a read-only filesystem on a read-only
+	 * block device so normal writes and remounts cannot change the file
+	 * size. Otherwise, growing the file could leave stale zero PTEs over
+	 * new data, and truncating it could leave zero PTEs masking SIGBUS.
+	 */
+	inode = file_inode(vma->vm_file);
+	sb = inode->i_sb;
+	if (!IS_VERITY(inode) &&
+	    !(sb_rdonly(sb) && sb->s_bdev && bdev_read_only(sb->s_bdev)))
+		return false;
+
+	size = i_size_read(inode);
+	if (size <= 0)
+		return false;
+
+	/*
+	 * Do not map zero pages for faults within the file size, so in-bounds
+	 * failures such as I/O or fs-verity errors still deliver SIGBUS.
+	 */
+	max_idx = DIV_ROUND_UP_ULL((u64)size, PAGE_SIZE);
+	if (vmf->pgoff < max_idx)
+		return false;
+
+	/*
+	 * Allow zero pages only in the past-EOF tail of the PMD containing
+	 * the last file page, and reject VMAs starting at or past EOF.
+	 * Because vma->vm_start is PMD-aligned, subtracting vma->vm_pgoff
+	 * measures eof_pages and fault_pages from a PMD boundary even when
+	 * vma->vm_pgoff is non-zero. Since fault_pages >= eof_pages here,
+	 * the comparison returns false for faults in later PMDs and whenever
+	 * the last file page already ends a PMD.
+	 */
+	if (max_idx <= vma->vm_pgoff)
+		return false;
+
+	eof_pages = max_idx - vma->vm_pgoff;
+	fault_pages = vmf->pgoff - vma->vm_pgoff;
+
+	return fault_pages < round_up(eof_pages, PTRS_PER_PTE);
+}
+
+static vm_fault_t ptshare_map_eof_zeropage(struct vm_fault *vmf,
+					   struct mm_struct *client_mm)
+{
+	struct vm_area_struct *vma = vmf->vma;
+	struct mm_struct *mm = vma->vm_mm;
+	pte_t entry;
+
+	if (!ptshare_can_map_eof_zeropage(vmf, client_mm))
+		return VM_FAULT_SIGBUS;
+
+	if (pte_alloc(mm, vmf->pmd))
+		return VM_FAULT_OOM;
+
+	entry = pte_mkspecial(pte_wrprotect(pfn_pte(my_zero_pfn(vmf->address),
+						    vma->vm_page_prot)));
+	vmf->pte = pte_offset_map_lock(mm, vmf->pmd, vmf->address, &vmf->ptl);
+	if (!vmf->pte) {
+		/*
+		 * Return 0 without installing a PTE so the faulting access
+		 * retries if *vmf->pmd changed concurrently.
+		 */
+		return 0;
+	}
+
+	if (pte_none(ptep_get(vmf->pte))) {
+		set_pte_at(mm, vmf->address, vmf->pte, entry);
+		update_mmu_cache_range(vmf, vma, vmf->address, vmf->pte, 1);
+	} else {
+		update_mmu_tlb(vma, vmf->address, vmf->pte);
+	}
+	pte_unmap_unlock(vmf->pte, vmf->ptl);
+
+	return 0;
+}
+
 /**
  * ptshare_handle_mm_fault - Fault in a client VMA through the shadow MM
  * @vmf: The fault on the client VMA, with vmf->pmd pointing to the
@@ -1443,6 +1540,8 @@ vm_fault_t ptshare_handle_mm_fault(struct vm_fault *vmf)
 	}
 
 	ret = handle_pte_fault(&ptshare_vmf);
+	if (unlikely(ret == VM_FAULT_SIGBUS))
+		ret = ptshare_map_eof_zeropage(&ptshare_vmf, vmf->vma->vm_mm);
 
 	/*
 	 * Count the client PMD in the shadow PTE table, then point the empty
