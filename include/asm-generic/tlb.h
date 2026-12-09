@@ -12,6 +12,7 @@
 #define _ASM_GENERIC__TLB_H
 
 #include <linux/mmu_notifier.h>
+#include <linux/ptshare.h>
 #include <linux/swap.h>
 #include <linux/hugetlb_inline.h>
 #include <asm/tlbflush.h>
@@ -379,6 +380,11 @@ struct mmu_gather {
 	 */
 	unsigned int		fully_unshared_tables : 1;
 
+#ifdef CONFIG_PTSHARE
+	/* Active shadow VMA for client TLB invalidation during unmap. */
+	struct vm_area_struct	*ptshare_vma;
+#endif
+
 	unsigned int		batch_count;
 
 #ifndef CONFIG_MMU_GATHER_NO_GATHER
@@ -503,7 +509,10 @@ static inline void tlb_flush_mmu_tlbonly(struct mmu_gather *tlb)
 	      tlb->cleared_puds || tlb->cleared_p4ds || tlb->unshared_tables))
 		return;
 
-	tlb_flush(tlb);
+	if (unlikely(mm_is_ptshare_shadow(tlb->mm)))
+		ptshare_tlb_flush(tlb);
+	else
+		tlb_flush(tlb);
 	__tlb_reset_range(tlb);
 }
 
@@ -566,6 +575,7 @@ static inline void tlb_start_vma(struct mmu_gather *tlb, struct vm_area_struct *
 	if (tlb->fullmm)
 		return;
 
+	ptshare_tlb_set_vma(tlb, vma);
 	tlb_update_vma_flags(tlb, vma);
 #ifndef CONFIG_MMU_GATHER_NO_FLUSH_CACHE
 	flush_cache_range(vma, vma->vm_start, vma->vm_end);
@@ -574,7 +584,9 @@ static inline void tlb_start_vma(struct mmu_gather *tlb, struct vm_area_struct *
 
 static inline void tlb_end_vma(struct mmu_gather *tlb, struct vm_area_struct *vma)
 {
-	if (tlb->fullmm || IS_ENABLED(CONFIG_MMU_GATHER_MERGE_VMAS))
+	if (tlb->fullmm ||
+	    (IS_ENABLED(CONFIG_MMU_GATHER_MERGE_VMAS) &&
+	     !mm_is_ptshare_shadow(tlb->mm)))
 		return;
 
 	/*

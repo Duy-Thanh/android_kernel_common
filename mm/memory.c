@@ -408,13 +408,38 @@ void free_pgtables(struct mmu_gather *tlb, struct ma_state *mas,
 			vma_start_write(vma);
 		unlink_anon_vmas(vma);
 
+		if (unlikely(vma_is_ptshare_client(vma))) {
+			/*
+			 * Clear shared PMDs and flush this client's TLB before
+			 * unlinking from i_mmap so concurrent shadow-MM zaps
+			 * or reclaim cannot miss this client while another
+			 * thread still holds stale entries. Flush any prior
+			 * VMA batch first so tlb_update_vma_flags() sees an
+			 * empty batch and ranges do not merge across gaps.
+			 * Skip flushes on fullmm teardown because no user
+			 * threads remain.
+			 */
+			if (!tlb->fullmm) {
+				tlb_flush_mmu_tlbonly(tlb);
+				tlb_update_vma_flags(tlb, vma);
+			}
+			free_pgd_range(tlb, addr, vma->vm_end,
+				       floor, next ? next->vm_start : ceiling);
+			if (!tlb->fullmm)
+				tlb_flush_mmu_tlbonly(tlb);
+			unlink_file_vma(vma);
+			vma = next;
+			continue;
+		}
+
 		unlink_file_vma_batch_init(&vb);
 		unlink_file_vma_batch_add(&vb, vma);
 
 		/*
 		 * Optimization: gather nearby vmas into one call down
 		 */
-		while (next && next->vm_start <= vma->vm_end + PMD_SIZE) {
+		while (next && next->vm_start <= vma->vm_end + PMD_SIZE &&
+		       !vma_is_ptshare_client(next)) {
 			vma = next;
 			next = mas_find(mas, ceiling - 1);
 			if (unlikely(xa_is_zero(next)))

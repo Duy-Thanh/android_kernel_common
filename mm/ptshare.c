@@ -29,6 +29,7 @@
 #include <linux/page_size_compat_defs.h>
 #include <linux/mman.h>
 #include <linux/pgalloc.h>
+#include <linux/rmap.h>
 #include <asm/tlb.h>
 #include <asm/tlbflush.h>
 
@@ -61,6 +62,140 @@ static struct mem_cgroup *ptshare_get_shadow_memcg(struct ptshare_desc *desc)
 #else
 	return get_mem_cgroup_from_mm(desc->ptshare_mm);
 #endif
+}
+
+static bool ptshare_client_matches_shadow(const struct vm_area_struct *cvma,
+					  const struct vm_area_struct *shadow_vma,
+					  const struct ptshare_desc *desc)
+{
+	/*
+	 * __ptshare_unshare_vma() completes its PMD clear, synchronous
+	 * flush_tlb_range(), and descriptor clear before clearing
+	 * VM_PT_SHARED, so skipping a VMA without VM_PT_SHARED is safe.
+	 */
+	if (!vma_is_ptshare_client(cvma))
+		return false;
+
+	/*
+	 * Pairs with smp_store_release() in vma_set_ptshare_desc(). Orders
+	 * reads of cvma after __ptshare_install_vma() initialization on match,
+	 * and orders later folio freeing after __ptshare_unshare_vma()'s
+	 * detach flush if VM_PT_SHARED has not been cleared yet.
+	 */
+	if (smp_load_acquire(&cvma->__vm_ptshare_desc) != desc)
+		return false;
+
+	return READ_ONCE(cvma->vm_start) == shadow_vma->vm_start &&
+	       READ_ONCE(cvma->vm_end) == shadow_vma->vm_end;
+}
+
+static unsigned long
+ptshare_walk_clients(struct vm_area_struct *shadow_vma, unsigned long start,
+		     unsigned long end,
+		     void (*fn)(struct vm_area_struct *cvma, void *arg),
+		     void *arg)
+{
+	struct ptshare_desc *desc;
+	struct address_space *mapping;
+	struct vm_area_struct *cvma;
+	pgoff_t pgoff_start, pgoff_end;
+	unsigned long nr = 0;
+
+	start = max(start, shadow_vma->vm_start);
+	end = min(end, shadow_vma->vm_end);
+	if (start >= end)
+		return 0;
+
+	desc = rcu_dereference_raw(shadow_vma->vm_mm->ptshare_desc);
+	if (WARN_ON_ONCE(!desc) || WARN_ON_ONCE(!shadow_vma->vm_file))
+		return 0;
+
+	mapping = shadow_vma->vm_file->f_mapping;
+	i_mmap_assert_locked(mapping);
+
+	pgoff_start = shadow_vma->vm_pgoff +
+		      ((start - shadow_vma->vm_start) >> PAGE_SHIFT);
+	pgoff_end = shadow_vma->vm_pgoff +
+		    ((end - shadow_vma->vm_start - 1) >> PAGE_SHIFT);
+
+	vma_interval_tree_foreach(cvma, &mapping->i_mmap,
+				  pgoff_start, pgoff_end) {
+		if (!ptshare_client_matches_shadow(cvma, shadow_vma, desc))
+			continue;
+		fn(cvma, arg);
+		nr++;
+	}
+
+	return nr;
+}
+
+struct ptshare_range_flush_arg {
+	unsigned long start;
+	unsigned long end;
+};
+
+static void ptshare_flush_client_range(struct vm_area_struct *cvma, void *arg)
+{
+	struct ptshare_range_flush_arg *range = arg;
+
+	flush_tlb_range(cvma, range->start, range->end);
+}
+
+static void ptshare_arch_flush_range(struct vm_area_struct *shadow_vma,
+				     unsigned long start, unsigned long end)
+{
+	struct ptshare_range_flush_arg range = {
+		.start = start,
+		.end = end,
+	};
+
+	ptshare_walk_clients(shadow_vma, start, end,
+			     ptshare_flush_client_range, &range);
+}
+
+static bool ptshare_shadow_vma_live(const struct vm_area_struct *shadow_vma)
+{
+	if (WARN_ON_ONCE(!vma_is_ptshare_shadow(shadow_vma)))
+		return false;
+
+	if (ptshare_shadow_vma_detached(shadow_vma))
+		return false;
+
+	if (WARN_ON_ONCE(!shadow_vma->vm_file))
+		return false;
+
+	i_mmap_assert_locked(shadow_vma->vm_file->f_mapping);
+
+	return true;
+}
+
+/**
+ * ptshare_tlb_flush - Flush an mmu_gather range across a shadow VMA's clients
+ * @tlb: Active mmu_gather for a shadow MM.
+ *
+ * Context: Caller holds the shared mapping's i_mmap_rwsem when @tlb->ptshare_vma
+ * still has attached clients.
+ */
+void ptshare_tlb_flush(struct mmu_gather *tlb)
+{
+	struct vm_area_struct *vma = tlb->ptshare_vma;
+	unsigned long start, end;
+
+	if (!vma || !ptshare_shadow_vma_live(vma))
+		return;
+
+	if (tlb->fullmm || tlb->need_flush_all) {
+		start = vma->vm_start;
+		end = vma->vm_end;
+	} else {
+		start = max(tlb->start, vma->vm_start);
+		end = min(tlb->end, vma->vm_end);
+	}
+
+	if (start >= end)
+		return;
+
+	ptshare_arch_flush_range(vma, start, end);
 }
 
 static struct ptshare_desc *ptshare_alloc_desc(void)

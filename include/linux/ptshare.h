@@ -43,6 +43,7 @@ vm_fault_t ptshare_handle_mm_fault(struct vm_fault *vmf);
 bool __ptshare_free_pte_range(struct mmu_gather *tlb, struct ptdesc *pt,
 			      unsigned long addr);
 bool __ptshare_hide_pt(struct vm_area_struct *vma, const struct cred *cred);
+void ptshare_tlb_flush(struct mmu_gather *tlb);
 
 /**
  * vma_is_ptshare_client - Check whether a VMA is a page table sharing client
@@ -57,7 +58,7 @@ bool __ptshare_hide_pt(struct vm_area_struct *vma, const struct cred *cred);
  */
 static inline bool vma_is_ptshare_client(const struct vm_area_struct *vma)
 {
-	return vma->vm_flags & VM_PT_SHARED;
+	return READ_ONCE(vma->vm_flags) & VM_PT_SHARED;
 }
 
 /**
@@ -137,7 +138,12 @@ static inline void vma_set_ptshare_desc(struct vm_area_struct *vma,
 	if (WARN_ON_ONCE(!vma_is_ptshare_client(vma)))
 		return;
 
-	WRITE_ONCE(vma->__vm_ptshare_desc, desc);
+	/*
+	 * Publish initialized client VMA state on attach and completed unshare
+	 * TLB flushes on detach. Pairs with smp_load_acquire() in
+	 * ptshare_client_matches_shadow().
+	 */
+	smp_store_release(&vma->__vm_ptshare_desc, desc);
 }
 
 /**
@@ -154,6 +160,38 @@ static inline refcount_t *vma_ptshare_refcount(struct vm_area_struct *vma)
 
 	return &vma->__vm_ptshare_refcount;
 }
+
+/**
+ * ptshare_shadow_vma_detached - Check if a shadow VMA has no remaining clients
+ * @vma: The VMA to check.
+ *
+ * Once the client refcount reaches zero, every client has cleared its shared
+ * PMDs and either flushed its TLB or exited its mm, so no client can still use
+ * translations through @vma.
+ *
+ * Return: true if @vma is a shadow VMA with no attached clients, false otherwise.
+ */
+static inline bool ptshare_shadow_vma_detached(const struct vm_area_struct *vma)
+{
+	return vma_is_ptshare_shadow(vma) &&
+	       !refcount_read(&vma->__vm_ptshare_refcount);
+}
+
+/**
+ * ptshare_tlb_set_vma - Record the active shadow VMA on an mmu_gather
+ * @tlb: The mmu_gather to update.
+ * @vma: The VMA being unmapped, or NULL to clear.
+ *
+ * Defined as a macro because asm-generic/tlb.h includes this header before
+ * defining struct mmu_gather.
+ */
+#define ptshare_tlb_set_vma(tlb, vma) do {				\
+	struct vm_area_struct *__ptshare_vma = (vma);			\
+									\
+	(tlb)->ptshare_vma = (__ptshare_vma &&				\
+			      vma_is_ptshare_shadow(__ptshare_vma)) ?	\
+			     __ptshare_vma : NULL;			\
+} while (0)
 
 /*
  * vm_area_dup() does not zero the new VMA: a copy of a client VMA keeps
@@ -599,6 +637,20 @@ static inline void vma_set_ptshare_desc(struct vm_area_struct *vma,
 static inline refcount_t *vma_ptshare_refcount(struct vm_area_struct *vma)
 {
 	return NULL;
+}
+
+static inline bool ptshare_shadow_vma_detached(const struct vm_area_struct *vma)
+{
+	return false;
+}
+
+static inline void ptshare_tlb_set_vma(struct mmu_gather *tlb,
+				       struct vm_area_struct *vma)
+{
+}
+
+static inline void ptshare_tlb_flush(struct mmu_gather *tlb)
+{
 }
 
 static inline void ptshare_vma_init_from(struct vm_area_struct *dest,

@@ -428,6 +428,7 @@ static void __tlb_gather_mmu(struct mmu_gather *tlb, struct mm_struct *mm,
 	tlb->vma_pfn = 0;
 
 	tlb->fully_unshared_tables = 0;
+	ptshare_tlb_set_vma(tlb, NULL);
 	__tlb_reset_range(tlb);
 	inc_tlb_flush_pending(tlb->mm);
 }
@@ -480,6 +481,7 @@ void tlb_gather_mmu_fullmm(struct mmu_gather *tlb, struct mm_struct *mm)
 void tlb_gather_mmu_vma(struct mmu_gather *tlb, struct vm_area_struct *vma)
 {
 	tlb_gather_mmu(tlb, vma->vm_mm);
+	ptshare_tlb_set_vma(tlb, vma);
 	tlb_update_vma_flags(tlb, vma);
 	if (is_vm_hugetlb_page(vma))
 		/* All entries have the same size. */
