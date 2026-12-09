@@ -53,3 +53,8 @@ __rust_helper void *rust_helper_lowmem_page_address(const struct page *page)
 {
 	return lowmem_page_address(page);
 }
+
+__rust_helper bool rust_helper_is_cow_mapping(vm_flags_t flags)
+{
+	return is_cow_mapping(flags);
+}

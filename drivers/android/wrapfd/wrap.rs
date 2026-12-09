@@ -712,6 +712,18 @@ impl AnonInodeFileInterface for Wrap {
             make_rdonly = (vma.flags() & kernel::mm::virt::flags::MAYWRITE) != 0;
         }
 
+        // SAFETY: is_cow_mapping() only tests a scalar value with bit operations using well-defined
+        // constants, and is therefore safe.
+        let is_cow_mapping = unsafe { bindings::is_cow_mapping(vma.flags()) };
+
+        // COW-capable mappings can be used to extract the pfn of the different pages that can back
+        // a buffer. In this context, COW-capable mappings do not make much sense, as a COW
+        // allocated page, would not be part of the DMABUF's constituent pages anyway, so just
+        // forbid those types of mappings.
+        if is_cow_mapping {
+            return Err(EINVAL);
+        }
+
         let dmabuf_ptr = content.dmabuf.as_ptr();
 
         // We're going to assume that this `mmap` call will succeed,  we'll increment the "pending"
