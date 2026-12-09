@@ -58,3 +58,8 @@ __rust_helper void rust_helper_vm_flags_clear(struct vm_area_struct *vma, vm_fla
 {
 	vm_flags_clear(vma, flags);
 }
+
+__rust_helper bool rust_helper_is_cow_mapping(vm_flags_t flags)
+{
+	return is_cow_mapping(flags);
+}
