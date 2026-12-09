@@ -134,11 +134,87 @@ struct ptshare_range_flush_arg {
 	unsigned long end;
 };
 
+struct ptshare_tlb_ubc_arg {
+	pte_t pteval;
+	unsigned long start;
+	unsigned long end;
+};
+
+static void ptshare_flush_client_page(struct vm_area_struct *cvma, void *arg)
+{
+	unsigned long address = *(unsigned long *)arg;
+
+	flush_tlb_page(cvma, address);
+}
+
+static void ptshare_set_tlb_ubc_client(struct vm_area_struct *cvma, void *arg)
+{
+	struct ptshare_tlb_ubc_arg *ubc = arg;
+
+	set_tlb_ubc_flush_pending(cvma->vm_mm, ubc->pteval, ubc->start,
+				  ubc->end);
+}
+
+static void ptshare_flush_client_batched_pending(struct vm_area_struct *cvma,
+						 void *arg)
+{
+	flush_tlb_batched_pending(cvma->vm_mm);
+}
+
 static void ptshare_flush_client_range(struct vm_area_struct *cvma, void *arg)
 {
 	struct ptshare_range_flush_arg *range = arg;
 
 	flush_tlb_range(cvma, range->start, range->end);
+}
+
+static void ptshare_arch_flush_page(struct vm_area_struct *shadow_vma,
+				    unsigned long address)
+{
+	ptshare_walk_clients(shadow_vma, address, address + PAGE_SIZE,
+			     ptshare_flush_client_page, &address);
+}
+
+static void ptshare_arch_flush_tlb_range(struct vm_area_struct *shadow_vma,
+					 unsigned long start, unsigned long end)
+{
+	struct ptshare_range_flush_arg range = {
+		.start = start,
+		.end = end,
+	};
+
+	ptshare_walk_clients(shadow_vma, start, end,
+			     ptshare_flush_client_range, &range);
+}
+
+static void ptshare_arch_flush_page_young(struct vm_area_struct *shadow_vma,
+					  unsigned long address)
+{
+	ptshare_walk_clients(shadow_vma, address, address + PAGE_SIZE,
+			     ptshare_flush_client_page, &address);
+}
+
+static void ptshare_arch_set_tlb_ubc_pending(struct vm_area_struct *shadow_vma,
+					     pte_t pteval,
+					     unsigned long start,
+					     unsigned long end)
+{
+	struct ptshare_tlb_ubc_arg arg = {
+		.pteval = pteval,
+		.start = start,
+		.end = end,
+	};
+
+	ptshare_walk_clients(shadow_vma, start, end,
+			     ptshare_set_tlb_ubc_client, &arg);
+}
+
+static void
+ptshare_arch_flush_batched_pending(struct vm_area_struct *shadow_vma)
+{
+	ptshare_walk_clients(shadow_vma, shadow_vma->vm_start,
+			     shadow_vma->vm_end,
+			     ptshare_flush_client_batched_pending, NULL);
 }
 
 static void ptshare_arch_flush_range(struct vm_area_struct *shadow_vma,
@@ -167,6 +243,108 @@ static bool ptshare_shadow_vma_live(const struct vm_area_struct *shadow_vma)
 	i_mmap_assert_locked(shadow_vma->vm_file->f_mapping);
 
 	return true;
+}
+
+static bool ptshare_addr_in_vma(const struct vm_area_struct *shadow_vma,
+				unsigned long address)
+{
+	return address >= shadow_vma->vm_start &&
+	       address < shadow_vma->vm_end;
+}
+
+/**
+ * __ptshare_flush_tlb_page - Flush one page across a shadow VMA's clients
+ * @shadow_vma: Shadow VMA covering the shared page table.
+ * @address: User virtual address of the page to flush.
+ *
+ * Context: Caller holds the shared mapping's i_mmap_rwsem.
+ */
+void __ptshare_flush_tlb_page(struct vm_area_struct *shadow_vma,
+			      unsigned long address)
+{
+	if (!ptshare_shadow_vma_live(shadow_vma) ||
+	    !ptshare_addr_in_vma(shadow_vma, address))
+		return;
+
+	ptshare_arch_flush_page(shadow_vma, address);
+}
+
+/**
+ * __ptshare_flush_tlb_range - Flush a range across a shadow VMA's clients
+ * @shadow_vma: Shadow VMA covering the shared page table.
+ * @start: Start of the user virtual-address range to flush.
+ * @end: End of the user virtual-address range to flush.
+ *
+ * Context: Caller holds the shared mapping's i_mmap_rwsem.
+ */
+void __ptshare_flush_tlb_range(struct vm_area_struct *shadow_vma,
+			       unsigned long start, unsigned long end)
+{
+	if (!ptshare_shadow_vma_live(shadow_vma))
+		return;
+
+	start = max(start, shadow_vma->vm_start);
+	end = min(end, shadow_vma->vm_end);
+	if (start >= end)
+		return;
+
+	ptshare_arch_flush_tlb_range(shadow_vma, start, end);
+}
+
+/**
+ * __ptshare_flush_tlb_page_young - Flush TLB for an aged page in a shadow VMA
+ * @shadow_vma: Shadow VMA whose shared PTE accessed bit was cleared.
+ * @address: User virtual address of the aged page.
+ *
+ * Context: Caller holds the shared mapping's i_mmap_rwsem.
+ */
+void __ptshare_flush_tlb_page_young(struct vm_area_struct *shadow_vma,
+				    unsigned long address)
+{
+	if (!ptshare_shadow_vma_live(shadow_vma) ||
+	    !ptshare_addr_in_vma(shadow_vma, address))
+		return;
+
+	ptshare_arch_flush_page_young(shadow_vma, address);
+}
+
+/**
+ * __ptshare_set_tlb_ubc_flush_pending - Queue a batched unmap flush for clients
+ * @shadow_vma: Shadow VMA whose shared PTEs were cleared.
+ * @pteval: PTE value before it was cleared.
+ * @start: Start of the unmapped user virtual-address range.
+ * @end: End of the unmapped user virtual-address range.
+ *
+ * Context: Caller holds the PTE lock and the shared mapping's i_mmap_rwsem.
+ */
+void __ptshare_set_tlb_ubc_flush_pending(struct vm_area_struct *shadow_vma,
+					 pte_t pteval, unsigned long start,
+					 unsigned long end)
+{
+	if (!ptshare_shadow_vma_live(shadow_vma))
+		return;
+
+	start = max(start, shadow_vma->vm_start);
+	end = min(end, shadow_vma->vm_end);
+	if (start >= end)
+		return;
+
+	ptshare_arch_set_tlb_ubc_pending(shadow_vma, pteval, start, end);
+}
+
+/**
+ * __ptshare_flush_tlb_batched_pending - Drain batched TLB flushes for clients
+ * @shadow_vma: Shadow VMA covering the shared page table.
+ *
+ * Context: Caller holds the PTE lock, plus i_mmap_rwsem when @shadow_vma is
+ * attached.
+ */
+void __ptshare_flush_tlb_batched_pending(struct vm_area_struct *shadow_vma)
+{
+	if (!ptshare_shadow_vma_live(shadow_vma))
+		return;
+
+	ptshare_arch_flush_batched_pending(shadow_vma);
 }
 
 /**

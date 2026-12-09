@@ -44,6 +44,16 @@ bool __ptshare_free_pte_range(struct mmu_gather *tlb, struct ptdesc *pt,
 			      unsigned long addr);
 bool __ptshare_hide_pt(struct vm_area_struct *vma, const struct cred *cred);
 void ptshare_tlb_flush(struct mmu_gather *tlb);
+void __ptshare_flush_tlb_page(struct vm_area_struct *shadow_vma,
+			      unsigned long address);
+void __ptshare_flush_tlb_range(struct vm_area_struct *shadow_vma,
+			       unsigned long start, unsigned long end);
+void __ptshare_flush_tlb_page_young(struct vm_area_struct *shadow_vma,
+				    unsigned long address);
+void __ptshare_set_tlb_ubc_flush_pending(struct vm_area_struct *shadow_vma,
+					 pte_t pteval, unsigned long start,
+					 unsigned long end);
+void __ptshare_flush_tlb_batched_pending(struct vm_area_struct *shadow_vma);
 
 /**
  * vma_is_ptshare_client - Check whether a VMA is a page table sharing client
@@ -228,6 +238,123 @@ static inline bool ptshare_allow_mmu_notifier(const struct mm_struct *mm)
 	mmap_assert_write_locked(mm);
 
 	return !mm_shares_pagetables(mm);
+}
+
+/**
+ * ptshare_ptep_clear_flush_young_notify - Clear and flush a PTE's young bit
+ * @vma: The VMA containing the PTE.
+ * @address: User virtual address mapped by @ptep.
+ * @ptep: Pointer to the PTE.
+ *
+ * Context: Caller holds the PTE lock, plus i_mmap_rwsem for shadow VMAs.
+ * Return: non-zero if the PTE was young, zero otherwise.
+ */
+static inline int
+ptshare_ptep_clear_flush_young_notify(struct vm_area_struct *vma,
+				      unsigned long address, pte_t *ptep)
+{
+	if (likely(!vma_is_ptshare_shadow(vma)))
+		return ptep_clear_flush_young_notify(vma, address, ptep);
+
+	lockdep_assert_held(ptep_lockptr(vma->vm_mm, ptep));
+
+	/*
+	 * Shadow MMs are excluded from arm64 contpte, so
+	 * ptep_test_and_clear_young() only clears a single PTE.
+	 */
+	if (!ptep_test_and_clear_young(vma, address, ptep))
+		return 0;
+
+	__ptshare_flush_tlb_page_young(vma, address);
+
+	return 1;
+}
+
+/**
+ * ptshare_ptep_clear_flush - Clear a PTE and flush the TLB
+ * @vma: The VMA containing the PTE.
+ * @address: User virtual address mapped by @ptep.
+ * @ptep: Pointer to the PTE.
+ *
+ * Context: Caller holds the PTE lock, plus i_mmap_rwsem for shadow VMAs.
+ * Return: The previous PTE value before clearing.
+ */
+static inline pte_t ptshare_ptep_clear_flush(struct vm_area_struct *vma,
+					     unsigned long address, pte_t *ptep)
+{
+	pte_t pteval;
+
+	if (likely(!vma_is_ptshare_shadow(vma)))
+		return ptep_clear_flush(vma, address, ptep);
+
+	lockdep_assert_held(ptep_lockptr(vma->vm_mm, ptep));
+
+	pteval = ptep_get_and_clear(vma->vm_mm, address, ptep);
+	__ptshare_flush_tlb_page(vma, address);
+
+	return pteval;
+}
+
+/**
+ * ptshare_flush_tlb_range - Flush a cleared PTE range if shadow VMA
+ * @vma: The VMA whose PTEs were cleared.
+ * @start: Start of the cleared user virtual-address range.
+ * @end: End of the cleared user virtual-address range.
+ *
+ * Context: Caller holds the PTE lock, plus i_mmap_rwsem for shadow VMAs.
+ * Return: true if @vma is a shadow VMA, false otherwise.
+ */
+static inline bool ptshare_flush_tlb_range(struct vm_area_struct *vma,
+					   unsigned long start,
+					   unsigned long end)
+{
+	if (likely(!vma_is_ptshare_shadow(vma)))
+		return false;
+
+	__ptshare_flush_tlb_range(vma, start, end);
+
+	return true;
+}
+
+/**
+ * ptshare_set_tlb_ubc_flush_pending - Queue a batched unmap flush if shadow VMA
+ * @vma: The VMA whose PTEs were cleared.
+ * @pteval: The previous PTE value before clearing.
+ * @start: Start of the unmapped user virtual-address range.
+ * @end: End of the unmapped user virtual-address range.
+ *
+ * Context: Caller holds the PTE lock, plus i_mmap_rwsem for shadow VMAs.
+ * Return: true if @vma is a shadow VMA, false otherwise.
+ */
+static inline bool
+ptshare_set_tlb_ubc_flush_pending(struct vm_area_struct *vma, pte_t pteval,
+				  unsigned long start, unsigned long end)
+{
+	if (likely(!vma_is_ptshare_shadow(vma)))
+		return false;
+
+	__ptshare_set_tlb_ubc_flush_pending(vma, pteval, start, end);
+
+	return true;
+}
+
+/**
+ * ptshare_flush_tlb_batched_pending - Drain batched TLB flushes if shadow VMA
+ * @vma: The VMA whose pending batched TLB flushes should be drained.
+ *
+ * Context: Caller holds the PTE lock, plus i_mmap_rwsem when @vma is an
+ * attached shadow VMA.
+ * Return: true if @vma is a shadow VMA, false otherwise.
+ */
+static inline bool
+ptshare_flush_tlb_batched_pending(struct vm_area_struct *vma)
+{
+	if (likely(!vma_is_ptshare_shadow(vma)))
+		return false;
+
+	__ptshare_flush_tlb_batched_pending(vma);
+
+	return true;
 }
 
 /**
@@ -666,6 +793,39 @@ static inline bool mm_shares_pagetables(const struct mm_struct *mm)
 static inline bool ptshare_allow_mmu_notifier(const struct mm_struct *mm)
 {
 	return true;
+}
+
+static inline int
+ptshare_ptep_clear_flush_young_notify(struct vm_area_struct *vma,
+				      unsigned long address, pte_t *ptep)
+{
+	return ptep_clear_flush_young_notify(vma, address, ptep);
+}
+
+static inline pte_t ptshare_ptep_clear_flush(struct vm_area_struct *vma,
+					     unsigned long address, pte_t *ptep)
+{
+	return ptep_clear_flush(vma, address, ptep);
+}
+
+static inline bool ptshare_flush_tlb_range(struct vm_area_struct *vma,
+					   unsigned long start,
+					   unsigned long end)
+{
+	return false;
+}
+
+static inline bool
+ptshare_set_tlb_ubc_flush_pending(struct vm_area_struct *vma, pte_t pteval,
+				  unsigned long start, unsigned long end)
+{
+	return false;
+}
+
+static inline bool
+ptshare_flush_tlb_batched_pending(struct vm_area_struct *vma)
+{
+	return false;
 }
 
 static inline void ptshare_put_vma(struct vm_area_struct *vma)

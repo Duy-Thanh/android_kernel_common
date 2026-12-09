@@ -1897,7 +1897,8 @@ retry:
 	if (!pte)
 		return addr;
 
-	flush_tlb_batched_pending(mm);
+	if (!ptshare_flush_tlb_batched_pending(vma))
+		flush_tlb_batched_pending(mm);
 	arch_enter_lazy_mmu_mode();
 	do {
 		bool any_skipped = false;
