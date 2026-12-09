@@ -939,8 +939,12 @@ struct vm_area_struct {
 	ANDROID_BACKPORT_USE(1, union {
 		/* For client VMAs: pointer to domain */
 		struct ptshare_desc *__vm_ptshare_desc;
-		/* For shadow VMAs: number of clients */
-		refcount_t __vm_ptshare_refcount;
+
+		/* Shadow VMA client refcount and batched TLB state */
+		struct {
+			refcount_t __vm_ptshare_refcount;
+			atomic_t __vm_ptshare_tlb_batched;
+		};
 	});
 #else
 	ANDROID_BACKPORT_RESERVE(1);

@@ -32,6 +32,9 @@
 #include <linux/rmap.h>
 #include <asm/tlb.h>
 #include <asm/tlbflush.h>
+#ifdef CONFIG_ARM64
+#include <asm/ptshare.h>
+#endif
 
 #include "internal.h"
 
@@ -129,6 +132,155 @@ ptshare_walk_clients(struct vm_area_struct *shadow_vma, unsigned long start,
 	return nr;
 }
 
+#ifdef CONFIG_ARM64
+static void ptshare_flush_client_mm_nosync(struct vm_area_struct *cvma,
+					   void *arg)
+{
+	__flush_tlb_mm_nosync(cvma->vm_mm);
+}
+
+static bool ptshare_arm64_flush_range_nosync(struct vm_area_struct *shadow_vma,
+					     unsigned long start,
+					     unsigned long end,
+					     unsigned long stride,
+					     bool last_level, int tlb_level)
+{
+	if (start >= end)
+		return false;
+
+	if (last_level && (end - start) == PAGE_SIZE) {
+		__flush_tlb_page_all_asids_nosync(start);
+		return true;
+	}
+
+	if (__flush_tlb_range_all_asids_nosync(start, end, stride,
+					       last_level, tlb_level))
+		return true;
+
+	return ptshare_walk_clients(shadow_vma, start, end,
+				    ptshare_flush_client_mm_nosync, NULL) != 0;
+}
+
+static void ptshare_arm64_flush_range(struct vm_area_struct *shadow_vma,
+				      unsigned long start, unsigned long end,
+				      unsigned long stride, bool last_level,
+				      int tlb_level)
+{
+	if (ptshare_arm64_flush_range_nosync(shadow_vma, start, end, stride,
+					     last_level, tlb_level))
+		__tlbi_sync_s1ish_batch();
+}
+
+static void ptshare_mark_vma_tlb_batched(struct vm_area_struct *shadow_vma)
+{
+	atomic_t *counter = vma_ptshare_tlb_batched(shadow_vma);
+	int batch;
+
+	if (!counter)
+		return;
+
+	/*
+	 * The dsb(ishst) in ptshare_arm64_flush_range_nosync() already orders
+	 * the prior PTE clear before this counter update in both hardware and
+	 * the compiler. Any concurrent flusher on another PTE page observing
+	 * the new generation therefore cannot issue its full-VMA TLBI while a
+	 * page-table walk could still refill the cleared PTE. Flushers on the
+	 * same PTE page serialize on PTL.
+	 */
+	batch = atomic_read(counter);
+retry:
+	if ((batch & TLB_FLUSH_BATCH_PENDING_MASK) >
+	    TLB_FLUSH_BATCH_PENDING_LARGE) {
+		if (!atomic_try_cmpxchg(counter, &batch, 1))
+			goto retry;
+	} else {
+		atomic_inc(counter);
+	}
+}
+
+static void ptshare_arch_flush_page(struct vm_area_struct *shadow_vma,
+				    unsigned long address)
+{
+	__flush_tlb_page_all_asids_nosync(address);
+	__tlbi_sync_s1ish_batch();
+}
+
+static void ptshare_arch_flush_tlb_range(struct vm_area_struct *shadow_vma,
+					 unsigned long start, unsigned long end)
+{
+	ptshare_arm64_flush_range(shadow_vma, start, end, PAGE_SIZE, true, 3);
+}
+
+static void ptshare_arch_flush_page_young(struct vm_area_struct *shadow_vma,
+					  unsigned long address)
+{
+	/*
+	 * Match arm64 __ptep_clear_flush_young(), which elides the trailing
+	 * completion barrier when clearing the accessed bit.
+	 */
+	__flush_tlb_page_all_asids_nosync(address);
+}
+
+static void ptshare_arch_set_tlb_ubc_pending(struct vm_area_struct *shadow_vma,
+					     pte_t pteval,
+					     unsigned long start,
+					     unsigned long end)
+{
+	struct tlbflush_unmap_batch *tlb_ubc = &current->tlb_ubc;
+
+	if (!pte_accessible(shadow_vma->vm_mm, pteval))
+		return;
+
+	if (!ptshare_arm64_flush_range_nosync(shadow_vma, start, end,
+					      PAGE_SIZE, true, 3))
+		return;
+
+	tlb_ubc->flush_required = true;
+	ptshare_mark_vma_tlb_batched(shadow_vma);
+
+	if (pte_dirty(pteval))
+		tlb_ubc->writable = true;
+}
+
+static void
+ptshare_arch_flush_batched_pending(struct vm_area_struct *shadow_vma)
+{
+	atomic_t *counter = vma_ptshare_tlb_batched(shadow_vma);
+	int batch, pending, flushed;
+
+	if (!counter)
+		return;
+
+	batch = atomic_read(counter);
+	pending = batch & TLB_FLUSH_BATCH_PENDING_MASK;
+	flushed = batch >> TLB_FLUSH_BATCH_FLUSHED_SHIFT;
+	if (pending == flushed)
+		return;
+
+	/* Shared PTEs are base-page (level-3) mappings only. */
+	ptshare_arm64_flush_range(shadow_vma, shadow_vma->vm_start,
+				  shadow_vma->vm_end, PAGE_SIZE, true, 3);
+
+	/*
+	 * Ignore a failed cmpxchg. Either reclaim incremented the pending
+	 * generation (leaving a mismatch so the next zap will flush the new
+	 * batch), or another zap already updated the flushed generation to
+	 * match.
+	 */
+	atomic_cmpxchg(counter, batch,
+		       pending | (pending << TLB_FLUSH_BATCH_FLUSHED_SHIFT));
+}
+
+static void ptshare_arch_flush_range(struct vm_area_struct *shadow_vma,
+				     unsigned long start, unsigned long end,
+				     struct mmu_gather *tlb)
+{
+	ptshare_arm64_flush_range(shadow_vma, start, end,
+				  tlb_get_unmap_size(tlb),
+				  !(tlb->freed_tables || tlb->unshared_tables),
+				  tlb_get_level(tlb));
+}
+#else
 struct ptshare_range_flush_arg {
 	struct mmu_gather *tlb;
 	unsigned long start;
@@ -238,6 +390,7 @@ static void ptshare_arch_flush_range(struct vm_area_struct *shadow_vma,
 	ptshare_walk_clients(shadow_vma, start, end,
 			     ptshare_flush_client_range, &range);
 }
+#endif
 
 static bool ptshare_shadow_vma_live(const struct vm_area_struct *shadow_vma)
 {
@@ -779,6 +932,7 @@ static struct vm_area_struct *ptshare_alloc_shadow_vma(struct vm_area_struct *vm
 	/* VM_PT_SHARED marks client VMAs only. */
 	vm_flags_init(ptshare_vma, vma->vm_flags & ~VM_PT_SHARED);
 	refcount_set(vma_ptshare_refcount(ptshare_vma), 1);
+	atomic_set(vma_ptshare_tlb_batched(ptshare_vma), 0);
 
 	return ptshare_vma;
 }
