@@ -803,3 +803,4 @@ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_customize_may_deactivate);
 EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_customize_lruvec_may_deactivate);
 EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_restore_may_deactivate);
 EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_snapshot_refaults);
+EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_vmpressure_calc_level);
