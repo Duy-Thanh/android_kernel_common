@@ -388287,16 +388287,24 @@ enumeration {
       value: 6
     }
     enumerator {
-      name: "__WWAN_PORT_MAX"
+      name: "WWAN_PORT_ADB"
       value: 7
+    }
+    enumerator {
+      name: "WWAN_PORT_MIPC"
+      value: 8
+    }
+    enumerator {
+      name: "__WWAN_PORT_MAX"
+      value: 9
     }
     enumerator {
       name: "WWAN_PORT_MAX"
-      value: 6
+      value: 8
     }
     enumerator {
       name: "WWAN_PORT_UNKNOWN"
-      value: 7
+      value: 9
     }
   }
 }

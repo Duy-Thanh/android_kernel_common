@@ -369,3 +369,10 @@ type 'struct net_device_ops' changed
   member 'u64 __kabi_reserved1' was removed
   member 'union { const struct apf_ops* apf_ops; struct { u64 __kabi_reserved1; }; union { }; }' was added
 
+type 'enum wwan_port_type' changed
+  enumerator 'WWAN_PORT_ADB' (7) was added
+  ... 1 other enumerator(s) added
+  enumerator '__WWAN_PORT_MAX' value changed from 7 to 9
+  enumerator 'WWAN_PORT_MAX' value changed from 6 to 8
+  enumerator 'WWAN_PORT_UNKNOWN' value changed from 7 to 9
+
