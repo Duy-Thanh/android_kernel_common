@@ -348429,6 +348429,15 @@ function {
   parameter_id: 0x3593bec8
 }
 function {
+  id: 0x9bd6c2ab
+  return_type_id: 0x6720d32f
+  parameter_id: 0x18bd6530
+  parameter_id: 0x1d5bae2a
+  parameter_id: 0x33756485
+  parameter_id: 0x33756485
+  parameter_id: 0x1bf16028
+}
+function {
   id: 0x9bd6fb19
   return_type_id: 0x6720d32f
   parameter_id: 0x18bd6530
@@ -373204,6 +373213,15 @@ elf_symbol {
   full_name: "__traceiter_android_vh_use_vm_swappiness"
 }
 elf_symbol {
+  id: 0x8f218ca3
+  name: "__traceiter_android_vh_vmpressure_calc_level"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xa3995325
+  type_id: 0x9bd6c2ab
+  full_name: "__traceiter_android_vh_vmpressure_calc_level"
+}
+elf_symbol {
   id: 0xcbec9d66
   name: "__traceiter_android_vh_vmscan_kswapd_done"
   is_defined: true
@@ -381518,6 +381536,15 @@ elf_symbol {
   crc: 0x48e0e2d9
   type_id: 0x18ccbd2c
   full_name: "__tracepoint_android_vh_use_vm_swappiness"
+}
+elf_symbol {
+  id: 0xef4509ed
+  name: "__tracepoint_android_vh_vmpressure_calc_level"
+  is_defined: true
+  symbol_type: OBJECT
+  crc: 0x2e121073
+  type_id: 0x18ccbd2c
+  full_name: "__tracepoint_android_vh_vmpressure_calc_level"
 }
 elf_symbol {
   id: 0x55476a7c
@@ -449159,6 +449186,7 @@ interface {
   symbol_id: 0x74d43d1f
   symbol_id: 0x08824ed3
   symbol_id: 0x297c974d
+  symbol_id: 0x8f218ca3
   symbol_id: 0xcbec9d66
   symbol_id: 0x764ff27a
   symbol_id: 0xd0d675d3
@@ -450083,6 +450111,7 @@ interface {
   symbol_id: 0x51dcf351
   symbol_id: 0xe100c3ad
   symbol_id: 0x6440d1d7
+  symbol_id: 0xef4509ed
   symbol_id: 0x55476a7c
   symbol_id: 0x89f309c0
   symbol_id: 0x4196f765
