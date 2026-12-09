@@ -130,6 +130,7 @@ ptshare_walk_clients(struct vm_area_struct *shadow_vma, unsigned long start,
 }
 
 struct ptshare_range_flush_arg {
+	struct mmu_gather *tlb;
 	unsigned long start;
 	unsigned long end;
 };
@@ -165,7 +166,12 @@ static void ptshare_flush_client_range(struct vm_area_struct *cvma, void *arg)
 {
 	struct ptshare_range_flush_arg *range = arg;
 
+#ifdef CONFIG_X86
+	flush_tlb_mm_range(cvma->vm_mm, range->start, range->end, PAGE_SHIFT,
+			   range->tlb ? range->tlb->freed_tables : false);
+#else
 	flush_tlb_range(cvma, range->start, range->end);
+#endif
 }
 
 static void ptshare_arch_flush_page(struct vm_area_struct *shadow_vma,
@@ -175,21 +181,23 @@ static void ptshare_arch_flush_page(struct vm_area_struct *shadow_vma,
 			     ptshare_flush_client_page, &address);
 }
 
+static void ptshare_arch_flush_range(struct vm_area_struct *shadow_vma,
+				     unsigned long start, unsigned long end,
+				     struct mmu_gather *tlb);
+
 static void ptshare_arch_flush_tlb_range(struct vm_area_struct *shadow_vma,
 					 unsigned long start, unsigned long end)
 {
-	struct ptshare_range_flush_arg range = {
-		.start = start,
-		.end = end,
-	};
-
-	ptshare_walk_clients(shadow_vma, start, end,
-			     ptshare_flush_client_range, &range);
+	ptshare_arch_flush_range(shadow_vma, start, end, NULL);
 }
 
 static void ptshare_arch_flush_page_young(struct vm_area_struct *shadow_vma,
 					  unsigned long address)
 {
+	/* x86 omits TLB invalidation when clearing the accessed bit. */
+	if (IS_ENABLED(CONFIG_X86))
+		return;
+
 	ptshare_walk_clients(shadow_vma, address, address + PAGE_SIZE,
 			     ptshare_flush_client_page, &address);
 }
@@ -218,9 +226,11 @@ ptshare_arch_flush_batched_pending(struct vm_area_struct *shadow_vma)
 }
 
 static void ptshare_arch_flush_range(struct vm_area_struct *shadow_vma,
-				     unsigned long start, unsigned long end)
+				     unsigned long start, unsigned long end,
+				     struct mmu_gather *tlb)
 {
 	struct ptshare_range_flush_arg range = {
+		.tlb = tlb,
 		.start = start,
 		.end = end,
 	};
@@ -373,7 +383,7 @@ void ptshare_tlb_flush(struct mmu_gather *tlb)
 	if (start >= end)
 		return;
 
-	ptshare_arch_flush_range(vma, start, end);
+	ptshare_arch_flush_range(vma, start, end, tlb);
 }
 
 static struct ptshare_desc *ptshare_alloc_desc(void)
