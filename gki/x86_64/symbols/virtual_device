@@ -253,7 +253,6 @@
   nla_put_64bit
   nonseekable_open
   noop_llseek
-  of_property_read_bool
   page_offset_base
   page_pool_alloc_frag
   page_pool_create
@@ -497,9 +496,6 @@
   irq_modify_status
   irq_set_irq_wake
   ktime_get_mono_fast_ns
-  of_irq_get_byname
-  of_match_device
-  of_property_read_variable_u16_array
   pm_runtime_allow
   pm_runtime_forbid
   __pm_runtime_suspend
@@ -723,15 +719,6 @@
   netif_receive_skb_list
   nvmem_cell_put
   nvmem_cell_read
-  of_device_is_available
-  of_find_property
-  of_get_child_by_name
-  of_get_mac_address
-  of_get_next_child
-  of_get_property
-  of_nvmem_cell_get
-  of_property_read_variable_u32_array
-  of_prop_next_string
   pci_disable_link_state
   pcie_capability_clear_and_set_word_locked
   pcie_capability_read_word
@@ -742,7 +729,6 @@
   __traceiter_sched_set_state_tp
   __tracepoint_sched_set_state_tp
   __trace_set_current_state
-  wiphy_read_of_freq_limits
 
 # required by mt76x02-lib.ko
   bpf_trace_run1

@@ -598,8 +598,6 @@
   __devm_mdiobus_register
   devm_memremap
   devm_nvmem_register
-  devm_of_clk_add_hw_provider
-  devm_of_platform_populate
   devm_pinctrl_get
   devm_pinctrl_put
   devm_pinctrl_register
@@ -631,7 +629,6 @@
   devm_spi_mem_dirmap_create
   devm_spi_register_controller
   devm_thermal_cooling_device_register
-  devm_thermal_of_zone_register
   __devm_v4l2_sensor_clk_get
   _dev_notice
   dev_open
@@ -2226,45 +2223,6 @@
   nvmem_cell_read
   nvmem_register
   nvmem_unregister
-  of_alias_get_id
-  of_clk_add_hw_provider
-  of_clk_del_provider
-  of_clk_hw_onecell_get
-  of_clk_hw_simple_get
-  of_device_get_match_data
-  of_device_is_available
-  of_device_is_compatible
-  of_dma_controller_free
-  of_dma_controller_register
-  of_find_compatible_node
-  of_find_property
-  of_fwnode_ops
-  of_get_child_by_name
-  of_get_compatible_child
-  of_get_mac_address
-  of_get_next_child
-  of_get_parent
-  of_get_property
-  of_graph_parse_endpoint
-  of_irq_get
-  of_irq_get_byname
-  of_machine_compatible_match
-  of_match_device
-  of_match_node
-  of_n_addr_cells
-  of_node_name_eq
-  of_node_name_prefix
-  of_n_size_cells
-  of_nvmem_cell_get
-  of_platform_populate
-  of_property_match_string
-  of_property_read_bool
-  of_property_read_reg
-  of_property_read_string
-  of_property_read_variable_u16_array
-  of_property_read_variable_u32_array
-  of_prop_next_string
-  of_reserved_mem_region_to_resource
   on_each_cpu_cond_mask
   out_of_line_wait_on_bit_timeout
   overflowgid
@@ -2490,8 +2448,6 @@
   phy_write_mmd
   phy_write_paged
   pid_task
-  pinconf_generic_dt_free_map
-  pinconf_generic_dt_node_to_map
   pinctrl_dev_get_drvdata
   pinctrl_gpio_direction_input
   pinctrl_gpio_direction_output
@@ -3845,7 +3801,6 @@
   wiphy_delayed_work_cancel
   wiphy_delayed_work_queue
   wiphy_delayed_work_timer
-  wiphy_read_of_freq_limits
   wiphy_rfkill_set_hw_state_reason
   wiphy_rfkill_start_polling
   wiphy_to_ieee80211_hw
