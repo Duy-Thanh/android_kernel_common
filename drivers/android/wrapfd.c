@@ -1053,6 +1053,18 @@ static struct wrap_ctx *create_wrap_ctx(void)
 	return ctx;
 }
 
+static inline void wrap_ctx_lock(struct wrap_ctx *ctx)
+	__acquires(&ctx->lock)
+{
+	spin_lock(&ctx->lock);
+}
+
+static inline void wrap_ctx_unlock(struct wrap_ctx *ctx)
+	__releases(&ctx->lock)
+{
+	spin_unlock(&ctx->lock);
+}
+
 static inline void reset_owner(struct wrap_ctx *ctx)
 {
 	assert_spin_locked(&ctx->lock);
@@ -1177,7 +1189,7 @@ static void destroy_wrap_ctx(struct wrap_ctx *ctx)
 	struct wrap_content *content = NULL;
 	struct device *dev = NULL;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	if (ctx->content) {
 		content = ctx->content;
 		ctx->content = NULL;
@@ -1195,7 +1207,7 @@ static void destroy_wrap_ctx(struct wrap_ctx *ctx)
 		put_task_struct(ctx->owner.task);
 	else if (ctx->owner.dev)
 		dev = ctx->owner.dev;
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	if (content) {
 		notify_content_release(content);
@@ -1351,11 +1363,11 @@ static void wrap_vm_open(struct vm_area_struct *vma)
 	if (mapping->content_vm_ops && mapping->content_vm_ops->open)
 		mapping->content_vm_ops->open(vma);
 
-	spin_lock(&mapping->ctx->lock);
+	wrap_ctx_lock(mapping->ctx);
 	mapping->ctx->map_count++;
 	refcount_inc(&mapping->refcnt);
 	generate_event(mapping->ctx, WRAPFD_EVENT_MAP);
-	spin_unlock(&mapping->ctx->lock);
+	wrap_ctx_unlock(mapping->ctx);
 }
 
 static void wrap_vm_close(struct vm_area_struct *vma)
@@ -1369,7 +1381,7 @@ static void wrap_vm_close(struct vm_area_struct *vma)
 		mapping->content_vm_ops->close(vma);
 
 	ctx = mapping->ctx;
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	if (ctx->map_count > 0)
 		ctx->map_count--;
 	else
@@ -1380,7 +1392,7 @@ static void wrap_vm_close(struct vm_area_struct *vma)
 		kfree(mapping);
 	}
 	generate_event(ctx, WRAPFD_EVENT_UNMAP);
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 	if (file)
 		fput(file);
 }
@@ -1393,7 +1405,7 @@ static int wrap_mmap(struct file *file, struct vm_area_struct *vma)
 	bool make_rdonly = false;
 	int ret = 0;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	if (!ctx->allow_guests && has_owner(ctx) &&
 	    !is_owner_task(ctx, current)) {
 		ret = -EBUSY;
@@ -1484,7 +1496,7 @@ static int wrap_mmap(struct file *file, struct vm_area_struct *vma)
 put_ctx:
 	context_unuse(ctx);
 unlock:
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	if (ret)
 		goto err;
@@ -1522,7 +1534,7 @@ unlock:
 	}
 	vma->vm_flags &= ~VM_MAYEXEC;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	mapping->content_vm_ops = vma->vm_ops;
 	if (vma->vm_ops)
 		mapping->vm_ops = *vma->vm_ops;
@@ -1540,15 +1552,15 @@ unlock:
 	if (vma->vm_file != file)
 		mapping->file = get_file(file);
 	generate_event(ctx, WRAPFD_EVENT_MAP);
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	return 0;
 err_free_mapping:
 	kfree(mapping);
 err_dec:
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	ctx->map_count--;
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 err:
 	return ret;
 }
@@ -1559,7 +1571,7 @@ static loff_t wrap_llseek(struct file *file, loff_t offs, int whence)
 	struct wrap_content *content;
 	loff_t ret = 0;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	if (!ctx->allow_guests && has_owner(ctx) &&
 	    !is_owner_task(ctx, current)) {
 		ret = -EBUSY;
@@ -1584,16 +1596,16 @@ static loff_t wrap_llseek(struct file *file, loff_t offs, int whence)
 	if (!context_use(ctx))
 		ret = -ENOENT;
 unlock:
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	if (ret)
 		return ret;
 
 	ret = content->ops->llseek(content, offs, whence);
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	context_unuse(ctx);
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	return ret;
 }
@@ -1620,7 +1632,7 @@ static int get_wrap_state(struct wrap_ctx *ctx,
 	if (wrapfd_get_state.reserved || wrapfd_get_state.pad)
 		return -EINVAL;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	/*
 	 * If usage is blocked, the content is being rewrapped or emptied.
 	 * Treat this as if the wrap is already empty.
@@ -1634,7 +1646,7 @@ static int get_wrap_state(struct wrap_ctx *ctx,
 	} else {
 		wrapfd_get_state.state = WRAPFD_CONTENT_EMPTY;
 	}
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	if (copy_to_user(user_wrapfd_get_state, &wrapfd_get_state,
 			 sizeof(wrapfd_get_state)))
@@ -1647,7 +1659,7 @@ static int wrap_file_acquire_ownership(struct wrap_ctx *ctx)
 {
 	int ret = 0;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 
 	if (is_owner_task(ctx, current))
 		goto unlock;
@@ -1670,7 +1682,7 @@ static int wrap_file_acquire_ownership(struct wrap_ctx *ctx)
 	ctx->owner.task = get_task_struct(current->group_leader);
 	generate_event(ctx, WRAPFD_EVENT_OWN);
 unlock:
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	return ret;
 }
@@ -1679,14 +1691,14 @@ static int wrap_file_release_ownership(struct wrap_ctx *ctx)
 {
 	int ret = 0;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	if (!is_owner_task(ctx, current)) {
 		ret = -EBUSY;
 		goto unlock;
 	}
 	reset_owner(ctx);
 unlock:
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	return ret;
 }
@@ -1746,7 +1758,7 @@ static int wrap_file_load(struct wrap_ctx *ctx,
 		goto put_file;
 	}
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	if (!ctx->allow_guests && has_owner(ctx) &&
 	    !is_owner_task(ctx, current))
 		ret = -EBUSY;
@@ -1754,7 +1766,7 @@ static int wrap_file_load(struct wrap_ctx *ctx,
 		ret = context_use(ctx) ? 0 : -ENOENT;
 	if (!ret)
 		generate_event(ctx, WRAPFD_EVENT_LOAD);
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	if (ret)
 		goto put_file;
@@ -1772,10 +1784,10 @@ static int wrap_file_load(struct wrap_ctx *ctx,
 
 	ret = content->ops->load(content, file, file_offs, buf_offs, len);
 put_ctx:
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	context_unuse(ctx);
 	generate_event(ctx, WRAPFD_EVENT_LOAD_DONE);
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 put_file:
 	fput(file);
 
@@ -1802,14 +1814,14 @@ static int wrap_file_rewrap(struct wrap_ctx *ctx,
 	if (wrapfd_rewrap.reserved || wrapfd_rewrap.pad)
 		return -EINVAL;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	ret = block_usage(ctx, NULL);
 	if (!ret) {
 		content = ctx->content;
 		ctx->content = NULL;
 	}
 	make_inode = ctx->make_inode;
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	if (ret)
 		goto out;
@@ -1840,9 +1852,9 @@ static int wrap_file_rewrap(struct wrap_ctx *ctx,
 		put_content(content);
 	}
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	unblock_usage(ctx);
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	return ret;
 
@@ -1858,10 +1870,10 @@ restore_content:
 	 * Restore original wrap. We are the owner and the wrap
 	 * is empty, so it could not have changed from under us.
 	 */
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	ctx->content = content;
 	unblock_usage(ctx);
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 out:
 	return ret;
 }
@@ -1871,7 +1883,7 @@ static int wrap_file_empty(struct wrap_ctx *ctx, struct device *dev)
 	struct wrap_content *content;
 	int ret = 0;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 
 	ret = block_usage(ctx, dev);
 	if (ret)
@@ -1881,7 +1893,7 @@ static int wrap_file_empty(struct wrap_ctx *ctx, struct device *dev)
 	ctx->content = NULL;
 	unblock_usage(ctx);
 unlock:
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	if (!ret) {
 		notify_content_release(content);
@@ -1896,7 +1908,7 @@ static int wrap_file_allow_guests(struct wrap_ctx *ctx, bool allow, struct task_
 {
 	int ret = 0;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 
 	if (allow) {
 		if (!is_owner_task(ctx, task) && !is_owner_dev(ctx, dev)) {
@@ -1916,7 +1928,7 @@ static int wrap_file_allow_guests(struct wrap_ctx *ctx, bool allow, struct task_
 
 	ctx->allow_guests = allow;
 unlock:
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	return ret;
 }
@@ -1978,7 +1990,7 @@ static int wrap_file_repopulate(struct wrapfd_repopulate *wrapfd_repopulate)
 	}
 
 	ctx = file->private_data;
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 
 	if (has_owner(ctx) && !is_owner_task(ctx, current)) {
 		ret = -EBUSY;
@@ -1998,7 +2010,7 @@ static int wrap_file_repopulate(struct wrapfd_repopulate *wrapfd_repopulate)
 
 	ctx->unusable = true;
 unlock:
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 	if (ret)
 		goto put_file;
 
@@ -2013,7 +2025,7 @@ unlock:
 	set_close_on_exec(wrapfd_repopulate->wrapfd,
 			  content->close_on_exec ? 1 : 0);
 unblock:
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	if (!ret) {
 		/*
 		 * i_size_write() can only be invoked on inodes that are not the singleton anon
@@ -2024,7 +2036,7 @@ unblock:
 		ctx->content = content;
 	}
 	unblock_usage(ctx);
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 put_file:
 	fdput(f);
 
@@ -2036,7 +2048,7 @@ static int wrap_file_ioctl(struct wrap_ctx *ctx,
 {
 	int ret = 0;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	if (!ctx->allow_guests && has_owner(ctx) &&
 	    !is_owner_task(ctx, current)) {
 		ret = -EBUSY;
@@ -2064,16 +2076,16 @@ static int wrap_file_ioctl(struct wrap_ctx *ctx,
 		goto unlock;
 	}
 unlock:
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	if (ret)
 		return ret;
 
 	ret = ctx->content->ops->ioctl(ctx->content, cmd, arg);
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	context_unuse(ctx);
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	return ret;
 }
@@ -2138,7 +2150,7 @@ static void wrap_show_fdinfo(struct seq_file *m, struct file *file)
 	struct wrap_ctx *ctx = file->private_data;
 	struct task_struct *owner_task;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	owner_task = get_valid_owner(ctx);
 	if (owner_task) {
 		seq_printf(m, "owner:\t%d\n", owner_task->pid);
@@ -2158,7 +2170,7 @@ static void wrap_show_fdinfo(struct seq_file *m, struct file *file)
 			   content->ops->is_writable(content) ? "no" : "yes");
 		content->ops->show_fdinfo(content, m);
 	}
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 }
 #endif
 
@@ -2184,7 +2196,7 @@ int wrapfd_get_mappable(struct file *file, struct device *dev,
 
 	ctx = file->private_data;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 
 	if (has_owner(ctx) && !is_owner_dev(ctx, dev) &&
 	    !is_owner_task(ctx, current)) {
@@ -2214,7 +2226,7 @@ int wrapfd_get_mappable(struct file *file, struct device *dev,
 
 	context_unuse(ctx);
 unlock:
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	return ret;
 }
@@ -2237,7 +2249,7 @@ int wrapfd_put_mappable(struct file *file, struct device *dev,
 
 	ctx = file->private_data;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 
 	if (!ctx->content) {
 		ret = -EINVAL;
@@ -2251,7 +2263,7 @@ int wrapfd_put_mappable(struct file *file, struct device *dev,
 		ctx->map_count--;
 	generate_event(ctx, WRAPFD_EVENT_UNMAP);
 unlock:
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	return ret;
 }
@@ -2270,7 +2282,7 @@ int wrapfd_acquire_ownership(struct file *file, struct device *dev)
 
 	ctx = file->private_data;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 
 	if (has_owner(ctx)) {
 		if (is_owner_dev(ctx, dev))
@@ -2294,7 +2306,7 @@ int wrapfd_acquire_ownership(struct file *file, struct device *dev)
 already_owned:
 	ret = 0;
 unlock:
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	return ret;
 }
@@ -2313,7 +2325,7 @@ int wrapfd_release_ownership(struct file *file, struct device *dev)
 
 	ctx = file->private_data;
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 
 	if (!is_owner_dev(ctx, dev)) {
 		ret = -EBUSY;
@@ -2328,7 +2340,7 @@ int wrapfd_release_ownership(struct file *file, struct device *dev)
 	reset_owner(ctx);
 	ret = 0;
 unlock:
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	/* put_device() cannot be called in atomic context. */
 	if (!ret)
@@ -2366,7 +2378,7 @@ int wrapfd_add_listener(struct file *file, struct device *dev,
 	init_completion(&listener->comp);
 	refcount_set(&listener->refcnt, 1);
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 
 	if (has_owner(ctx) && !is_owner_dev(ctx, dev) &&
 	    !is_owner_task(ctx, current)) {
@@ -2391,7 +2403,7 @@ unlock:
 	} else {
 		kfree(listener);
 	}
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 
 	return ret;
 }
@@ -2560,7 +2572,7 @@ static __s64 add_monitor(struct file_monitor *file_mon, struct wrapfd_add_monito
 	ctx = file->private_data;
 	tmp = kzalloc(sizeof(*tmp), GFP_KERNEL);
 
-	spin_lock(&ctx->lock);
+	wrap_ctx_lock(ctx);
 	spin_lock(&file_mon->event_lock);
 	event_info = find_wrap_event_info_by_ctx(file_mon, ctx);
 	if (!event_info && tmp) {
@@ -2576,7 +2588,7 @@ static __s64 add_monitor(struct file_monitor *file_mon, struct wrapfd_add_monito
 		ret = -ENOMEM;
 	}
 	spin_unlock(&file_mon->event_lock);
-	spin_unlock(&ctx->lock);
+	wrap_ctx_unlock(ctx);
 	fdput(f);
 	kfree(tmp);
 
