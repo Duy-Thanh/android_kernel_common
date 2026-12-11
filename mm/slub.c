@@ -50,6 +50,7 @@
 #include <linux/kprobes.h>
 #include <linux/debugfs.h>
 #include <trace/events/kmem.h>
+#include <trace/hooks/mm.h>
 
 #include "internal.h"
 #include "page_alloc.h"
@@ -5024,6 +5025,8 @@ out:
 	 */
 	slab_post_alloc_hook(s, gfpflags, 1, &object, ac);
 
+	trace_android_vh_slab_alloc_node(object, ac->caller_addr, s);
+
 	return object;
 }
 
@@ -6535,6 +6538,7 @@ void slab_free(struct kmem_cache *s, struct slab *slab, void *object,
 	memcg_slab_free_hook(s, slab, &object, 1);
 	alloc_tagging_slab_free_hook(s, slab, &object, 1);
 
+	trace_android_vh_slab_free(addr, s);
 	if (unlikely(!slab_free_hook(s, object, slab_want_init_on_free(s), false)))
 		return;
 
@@ -6573,6 +6577,9 @@ void slab_free_bulk(struct kmem_cache *s, struct slab *slab, void *head,
 		__slab_free(s, slab, head, tail, cnt, addr);
 		stat_add(s, FREE_SLOWPATH, cnt);
 	}
+
+	trace_android_vh_slab_free(addr, s);
+
 }
 
 #ifdef CONFIG_SLUB_RCU_DEBUG
