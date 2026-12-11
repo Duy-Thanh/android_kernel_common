@@ -243,7 +243,7 @@ static inline int wrapfd_put_mappable(struct file *file, struct device *dev,
 
 static inline int wrapfd_add_listener(struct file *file, struct device *dev,
 				      const struct wrapfd_listener_operations *ops,
-				      void *param, void **handlep);
+				      void *param, void **handlep)
 {
 	return -EOPNOTSUPP;
 }
