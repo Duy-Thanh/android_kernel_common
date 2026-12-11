@@ -291,6 +291,7 @@ struct kmem_cache {
 	struct kmem_cache_stats __percpu *cpu_stats;
 #endif
 
+	ANDROID_OEM_DATA(1);
 	struct kmem_cache_per_node_ptrs per_node[MAX_NUMNODES];
 };
 
