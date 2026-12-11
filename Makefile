@@ -622,6 +622,8 @@ KBUILD_RUSTFLAGS := $(rust_common_flags) \
 		    -Crelocation-model=static \
 		    -Zfunction-sections=n \
 		    -Zmerge-functions=disabled \
+		    -Zomit-crate-disambiguators=y \
+		    -Zomit-impl-disambiguators=y \
 		    -Wclippy::float_arithmetic
 KBUILD_RUSTFLAGS_OPTION_CHKS :=
 
