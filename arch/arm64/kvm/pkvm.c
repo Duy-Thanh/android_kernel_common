@@ -1299,9 +1299,9 @@ s64 pkvm_pgtable_stage2_destroy_range(struct kvm_pgtable *pgt,
 	if (!handle)
 		return S64_MAX;
 
-	if (pkvm_hyp_vm_is_created(kvm) && !kvm->arch.pkvm.is_dying) {
+	if (pkvm_hyp_vm_is_created(kvm) && kvm->arch.pkvm.is_dying < PROTECTED_VM_DYING) {
 		WARN_ON(kvm_call_hyp_nvhe(__pkvm_start_teardown_vm, handle));
-		kvm->arch.pkvm.is_dying = true;
+		kvm->arch.pkvm.is_dying = PROTECTED_VM_DYING;
 	}
 
 	if (kvm_vm_is_protected(kvm))
