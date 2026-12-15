@@ -506084,6 +506084,15 @@ elf_symbol {
   full_name: "irq_domain_remove"
 }
 elf_symbol {
+  id: 0xa36ca39a
+  name: "irq_domain_remove_generic_chips"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x0f659940
+  type_id: 0x16b0ef4b
+  full_name: "irq_domain_remove_generic_chips"
+}
+elf_symbol {
   id: 0xa7d2492e
   name: "irq_domain_set_hwirq_and_chip"
   is_defined: true
@@ -555373,6 +555382,7 @@ interface {
   symbol_id: 0x3cc69c51
   symbol_id: 0x65a01275
   symbol_id: 0xb0b89150
+  symbol_id: 0xa36ca39a
   symbol_id: 0xa7d2492e
   symbol_id: 0x313a31e6
   symbol_id: 0x054ef290

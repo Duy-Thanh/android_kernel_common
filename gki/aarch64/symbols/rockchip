@@ -663,6 +663,7 @@
   irq_dispose_mapping
   irq_domain_instantiate
   irq_domain_remove
+  irq_domain_remove_generic_chips
   irq_get_irq_data
   irq_modify_status
   irq_of_parse_and_map
