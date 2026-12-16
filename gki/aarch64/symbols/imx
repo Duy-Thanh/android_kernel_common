@@ -397,6 +397,7 @@
   devm_clk_register
   devm_devfreq_add_device
   devm_device_add_group
+  devm_dma_request_chan
   devm_drm_bridge_add
   __devm_drm_bridge_alloc
   __devm_drm_dev_alloc
@@ -419,6 +420,8 @@
   devm_gpiod_get_optional
   devm_gpiod_put
   devm_gpio_request_one
+  devm_hwmon_device_register_with_groups
+  devm_hwmon_device_register_with_info
   devm_hwrng_register
   devm_i2c_new_dummy_device
   devm_iio_device_alloc
@@ -514,6 +517,7 @@
   devm_spi_mem_dirmap_create
   devm_spi_register_controller
   devm_tegra_memory_controller_get
+  devm_thermal_add_hwmon_sysfs
   devm_thermal_of_cooling_device_register
   devm_thermal_of_zone_register
   __devm_uio_register_device
@@ -1686,6 +1690,7 @@
   mutex_is_locked
   mutex_lock
   mutex_lock_interruptible
+  mutex_lock_killable
   mutex_trylock
   mutex_unlock
   napi_alloc_skb
@@ -1768,6 +1773,7 @@
   nvmem_device_read
   nvmem_register
   nvmem_unregister
+  object_is_on_stack
   of_address_to_resource
   of_alias_get_highest_id
   of_alias_get_id
@@ -2057,6 +2063,7 @@
   phy_modify_paged_changed
   phy_package_get_priv
   phy_package_init_once
+  phy_package_probe_once
   phy_pm_runtime_get_sync
   phy_pm_runtime_put
   phy_power_off
@@ -2550,6 +2557,7 @@
   skb_trim
   skb_tstamp_tx
   sk_skb_reason_drop
+  smp_call_function_single_async
   snd_card_free
   snd_card_new
   snd_card_register
@@ -3221,6 +3229,7 @@
   wait_for_completion
   wait_for_completion_interruptible
   wait_for_completion_interruptible_timeout
+  wait_for_completion_killable_timeout
   wait_for_completion_timeout
   wait_woken
   __wake_up
