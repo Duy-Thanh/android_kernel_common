@@ -453029,6 +453029,15 @@ elf_symbol {
   full_name: "pci_get_slot"
 }
 elf_symbol {
+  id: 0xd6583075
+  name: "pci_host_handle_link_down"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x2f108ea5
+  type_id: 0x14e1f000
+  full_name: "pci_host_handle_link_down"
+}
+elf_symbol {
   id: 0xbe6406c3
   name: "pci_host_probe"
   is_defined: true
@@ -488942,6 +488951,7 @@ interface {
   symbol_id: 0x37d02bbe
   symbol_id: 0x9ac8ef20
   symbol_id: 0x35c96922
+  symbol_id: 0xd6583075
   symbol_id: 0xbe6406c3
   symbol_id: 0x64fb0865
   symbol_id: 0x9c6c58ea

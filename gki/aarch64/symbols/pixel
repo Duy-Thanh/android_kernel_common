@@ -1912,6 +1912,7 @@
   pci_get_device
   pci_get_domain_bus_and_slot
   pci_get_slot
+  pci_host_handle_link_down
   pci_load_and_free_saved_state
   pci_load_saved_state
   pci_lock_rescan_remove
