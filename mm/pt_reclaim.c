@@ -4,6 +4,7 @@
 #include <asm/pgalloc.h>
 
 #include "internal.h"
+#include <linux/p3s_user_pages.h>
 
 bool reclaim_pt_is_enabled(unsigned long start, unsigned long end,
 			   struct zap_details *details)
