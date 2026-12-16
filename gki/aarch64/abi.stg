@@ -46431,6 +46431,10 @@ member {
   type_id: 0x0922f100
 }
 member {
+  id: 0x2194ef24
+  type_id: 0x097dcc81
+}
+member {
   id: 0x219f0b9e
   type_id: 0x09525e6b
 }
@@ -47895,8 +47899,8 @@ member {
   offset: 64
 }
 member {
-  id: 0x35ffb84f
-  type_id: 0x58d0b7ce
+  id: 0x35ffdde9
+  type_id: 0x58d12156
   offset: 1600
 }
 member {
@@ -48091,8 +48095,8 @@ member {
   type_id: 0x6ef94499
 }
 member {
-  id: 0x388d5c7c
-  type_id: 0x6d1b01e2
+  id: 0x388b061c
+  type_id: 0x6d026861
 }
 member {
   id: 0x38a2ba12
@@ -53080,6 +53084,12 @@ member {
   id: 0x4432e02e
   name: "__vm_ptshare_refcount"
   type_id: 0xa722c13e
+}
+member {
+  id: 0x74c14719
+  name: "__vm_ptshare_tlb_batched"
+  type_id: 0x74d29cf1
+  offset: 32
 }
 member {
   id: 0x9aaa3037
@@ -240709,6 +240719,15 @@ struct_union {
   }
 }
 struct_union {
+  id: 0x097dcc81
+  kind: STRUCT
+  definition {
+    bytesize: 8
+    member_id: 0x4432e02e
+    member_id: 0x74c14719
+  }
+}
+struct_union {
   id: 0x099db1ae
   kind: STRUCT
   definition {
@@ -246769,11 +246788,11 @@ struct_union {
   }
 }
 struct_union {
-  id: 0x58d0b7ce
+  id: 0x58d12156
   kind: UNION
   definition {
     bytesize: 8
-    member_id: 0x388d5c7c
+    member_id: 0x388b061c
     member_id: 0x24c2370a
     member_id: 0x36752b74
   }
@@ -248297,12 +248316,12 @@ struct_union {
   }
 }
 struct_union {
-  id: 0x6d1b01e2
+  id: 0x6d026861
   kind: UNION
   definition {
     bytesize: 8
     member_id: 0xefc3426f
-    member_id: 0x4432e02e
+    member_id: 0x2194ef24
   }
 }
 struct_union {
@@ -309304,7 +309323,7 @@ struct_union {
     member_id: 0xa927e4c5
     member_id: 0x415b0bec
     member_id: 0xb116e0af
-    member_id: 0x35ffb84f
+    member_id: 0x35ffdde9
     member_id: 0xd16b3a12
   }
 }

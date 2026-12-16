@@ -47,3 +47,11 @@ type 'struct vm_area_struct' changed
   member 'u64 __kabi_reserved_backport1' was removed
   member 'union { union { struct ptshare_desc* __vm_ptshare_desc; refcount_t __vm_ptshare_refcount; }; struct { u64 __kabi_reserved_backport1; }; union { }; }' was added
 
+type 'struct vm_area_struct' changed
+  member changed from 'union { union { struct ptshare_desc* __vm_ptshare_desc; refcount_t __vm_ptshare_refcount; }; struct { u64 __kabi_reserved_backport1; }; union { }; }' to 'union { union { struct ptshare_desc* __vm_ptshare_desc; struct { refcount_t __vm_ptshare_refcount; atomic_t __vm_ptshare_tlb_batched; }; }; struct { u64 __kabi_reserved_backport1; }; union { }; }'
+    type changed from 'union { union { struct ptshare_desc* __vm_ptshare_desc; refcount_t __vm_ptshare_refcount; }; struct { u64 __kabi_reserved_backport1; }; union { }; }' to 'union { union { struct ptshare_desc* __vm_ptshare_desc; struct { refcount_t __vm_ptshare_refcount; atomic_t __vm_ptshare_tlb_batched; }; }; struct { u64 __kabi_reserved_backport1; }; union { }; }'
+      member changed from 'union { struct ptshare_desc* __vm_ptshare_desc; refcount_t __vm_ptshare_refcount; }' to 'union { struct ptshare_desc* __vm_ptshare_desc; struct { refcount_t __vm_ptshare_refcount; atomic_t __vm_ptshare_tlb_batched; }; }'
+        type changed from 'union { struct ptshare_desc* __vm_ptshare_desc; refcount_t __vm_ptshare_refcount; }' to 'union { struct ptshare_desc* __vm_ptshare_desc; struct { refcount_t __vm_ptshare_refcount; atomic_t __vm_ptshare_tlb_batched; }; }'
+          member 'refcount_t __vm_ptshare_refcount' was removed
+          member 'struct { refcount_t __vm_ptshare_refcount; atomic_t __vm_ptshare_tlb_batched; }' was added
+
