@@ -639,6 +639,7 @@
   dma_buf_vunmap
   dma_buf_vunmap_unlocked
   dma_contiguous_default_area
+  dmaengine_get_unmap_data
   dmaengine_unmap_put
   dma_fence_add_callback
   dma_fence_allocate_private_stub
@@ -692,6 +693,7 @@
   __dma_sync_sg_for_device
   __dma_sync_single_for_cpu
   __dma_sync_single_for_device
+  dma_sync_wait
   dma_unmap_page_attrs
   dma_unmap_resource
   dma_unmap_sg_attrs
@@ -1870,7 +1872,9 @@
   panic
   panic_notifier_list
   param_array_ops
+  param_get_bool
   param_get_int
+  param_get_string
   param_get_uint
   param_ops_bool
   param_ops_byte
@@ -1881,6 +1885,8 @@
   param_ops_uint
   param_ops_ullong
   param_ops_ulong
+  param_set_bool
+  param_set_copystring
   param_set_uint_minmax
   path_put
   pci_alloc_irq_vectors
