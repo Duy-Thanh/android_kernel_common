@@ -55,7 +55,7 @@ pub(crate) const ASHMEM_RANGE_PAGE_SIZE: usize = 1usize << ASHMEM_RANGE_PAGE_SHI
 mod ashmem_shrinker;
 
 mod ashmem_range;
-use ashmem_range::{Area, AshmemGuard, NewRange, ASHMEM_MUTEX, LRU_COUNT};
+use ashmem_range::{Area, AshmemGuard, NewRange, ASHMEM_MUTEX};
 
 mod shmem;
 use shmem::ShmemFile;
