@@ -423480,6 +423480,15 @@ elf_symbol {
   full_name: "devm_device_add_group"
 }
 elf_symbol {
+  id: 0x950a6045
+  name: "devm_dma_request_chan"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0x5daa7c01
+  type_id: 0x87739e97
+  full_name: "devm_dma_request_chan"
+}
+elf_symbol {
   id: 0x4e304be8
   name: "devm_drm_bridge_add"
   is_defined: true
@@ -454179,6 +454188,15 @@ elf_symbol {
   crc: 0xcf8f0c0f
   type_id: 0xf2f9f325
   full_name: "phy_package_init_once"
+}
+elf_symbol {
+  id: 0xce507436
+  name: "phy_package_probe_once"
+  is_defined: true
+  symbol_type: FUNCTION
+  crc: 0xcf8f0c0f
+  type_id: 0xf2f9f325
+  full_name: "phy_package_probe_once"
 }
 elf_symbol {
   id: 0xb37c1005
@@ -485289,6 +485307,7 @@ interface {
   symbol_id: 0x2bf23b7c
   symbol_id: 0x97301de5
   symbol_id: 0x8ed64fa4
+  symbol_id: 0x950a6045
   symbol_id: 0x4e304be8
   symbol_id: 0x6bf4c5d2
   symbol_id: 0x4a6566b1
@@ -488691,6 +488710,7 @@ interface {
   symbol_id: 0xe4264e80
   symbol_id: 0x4db961aa
   symbol_id: 0x9008adc8
+  symbol_id: 0xce507436
   symbol_id: 0xb37c1005
   symbol_id: 0x793c34e6
   symbol_id: 0x87eb4a7b
