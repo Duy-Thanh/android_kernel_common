@@ -1098,13 +1098,6 @@ static int f2fs_parse_param(struct fs_context *fc, struct fs_parameter *param)
 			ctx->spec_mask |= F2FS_SPEC_checkpoint_disable_cap;
 			ctx_clear_opt(ctx, F2FS_MOUNT_DISABLE_CHECKPOINT);
 			break;
-		case Opt_resizable_tail_secno:
-			if (args->from && match_int(args, &arg))
-				return -EINVAL;
-			if (arg < 0)
-				return -EINVAL;
-			F2FS_OPTION(sbi).resizable_tail_secno = arg;
-			break;
 		default:
 			return -EINVAL;
 		}
@@ -1582,14 +1575,6 @@ static int f2fs_check_opt_consistency(struct fs_context *fc,
 	if (!IS_ENABLED(CONFIG_UNICODE) && f2fs_sb_has_casefold(sbi)) {
 		f2fs_err(sbi,
 			"Filesystem with casefold feature cannot be mounted without CONFIG_UNICODE");
-		return -EINVAL;
-	}
-
-	if (F2FS_OPTION(sbi).resizable_tail_secno >=
-			le32_to_cpu(sbi->raw_super->section_count)) {
-		f2fs_err(sbi, "Option resizable_tail_secno is larger than or equal to total sections (%u >= %u)",
-				F2FS_OPTION(sbi).resizable_tail_secno,
-				le32_to_cpu(sbi->raw_super->section_count));
 		return -EINVAL;
 	}
 

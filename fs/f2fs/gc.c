@@ -2375,14 +2375,6 @@ static int free_segment_range(struct f2fs_sb_info *sbi,
 	FREE_I(sbi)->free_sections -= freed_secs;
 	spin_unlock(&FREE_I(sbi)->segmap_lock);
 
-	spin_lock(&FREE_I(sbi)->segmap_lock);
-	for (secno = MAIN_SECS(sbi); secno <= end_secno; secno++) {
-		if (!test_bit(secno, FREE_I(sbi)->free_secmap))
-			freed_secs++;
-	}
-	FREE_I(sbi)->free_sections -= freed_secs;
-	spin_unlock(&FREE_I(sbi)->segmap_lock);
-
 	/* Move out cursegs from the target range */
 	for (type = CURSEG_HOT_DATA; type < NR_CURSEG_TYPE; type++) {
 		err = f2fs_allocate_segment_for_resize(sbi, type, start, end);
