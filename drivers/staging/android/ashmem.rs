@@ -510,13 +510,15 @@ impl Ashmem {
         // P3S range indices use 4KB units, not the caller's process-page size.
         let pages_per_process_page = mm.page_size() / ASHMEM_RANGE_PAGE_SIZE;
         let mut guard = AshmemGuard(ASHMEM_MUTEX.lock());
-        let total_num_range_pages = LRU_COUNT.load(Ordering::Relaxed);
-        let _num_freed = guard.free_lru(usize::MAX);
+        // Saturating to `usize` first avoids a `u128` division; the result is capped below anyway.
+        let total_num_range_pages = usize::try_from(guard.lru_count()).unwrap_or(usize::MAX);
+        let _num_freed = guard.free_lru(None);
         // ASHMEM_PURGE_ALL_CACHES returns the total number of caller-visible pages even if we
         // stopped early. Round up when a 4KB process created a partial kernel-page range.
 
         let total_num_process_pages = total_num_range_pages.div_ceil(pages_per_process_page);
-        Ok(isize::try_from(total_num_process_pages).unwrap_or(isize::MAX))
+        // Cap at `c_int::MAX` since `vfs_ioctl` truncates the return value to `c_int`.
+        Ok(usize::min(total_num_process_pages, c_int::MAX as usize) as isize)
     }
 }
 
