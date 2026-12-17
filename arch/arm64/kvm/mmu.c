@@ -1982,7 +1982,8 @@ static int pkvm_pin_user_pages(const struct kvm_s2_fault_desc *s2fd,
 	return 0;
 }
 
-static int pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd, size_t size);
+static int pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd,
+			  phys_addr_t ipa, size_t size);
 
 static int protected_pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd)
 {
@@ -2005,7 +2006,7 @@ static int protected_pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd)
 	if (ret == -EHWPOISON || ret == -EAGAIN)
 		return 0;
 	else if (ret == -EFAULT)
-		return pkvm_mem_abort(s2fd, PAGE_SIZE);
+		return pkvm_mem_abort(s2fd, ALIGN_DOWN(s2fd->fault_ipa, PAGE_SIZE), PAGE_SIZE);
 	else if (ret)
 		return ret;
 
@@ -2215,9 +2216,12 @@ static int __pkvm_pages_to_ppages(const struct kvm_s2_fault_desc *s2fd, u64 gfn,
 
 		/*
 		 * The sglist donate is all-or-nothing: an entry that is already
-		 * mapped fails the whole batch, so leave it out here.
+		 * mapped fails the whole batch, so leave it out here. Keep the
+		 * faulting page itself so the donate path can report a poisoned
+		 * PTE via __pkvm_vcpu_in_poison_fault.
 		 */
-		if (pkvm_mapping_iter_first(&pgt->pkvm_mappings, ipa, ipa + PAGE_SIZE - 1)) {
+		if ((!s2fd->esr || ipa != ALIGN_DOWN(s2fd->fault_ipa, PAGE_SIZE)) &&
+		    pkvm_mapping_iter_first(&pgt->pkvm_mappings, ipa, ipa + PAGE_SIZE - 1)) {
 			unpin_user_page(page);
 			p++;
 			gfn++;
@@ -2310,9 +2314,12 @@ static int __pkvm_topup_stage2_memcache(struct kvm_vcpu *vcpu, struct list_head 
 }
 
 
-static int __pkvm_host_donate_guest_sglist(struct kvm_vcpu *vcpu, struct list_head *ppages,
-					   unsigned long mmu_seq, struct arm_smccc_res *res)
+static int __pkvm_host_donate_guest_sglist(const struct kvm_s2_fault_desc *s2fd,
+					   struct list_head *ppages,
+					   unsigned long mmu_seq,
+					   struct arm_smccc_res *res)
 {
+	struct kvm_vcpu *vcpu = s2fd->vcpu;
 	struct kvm_pgtable *pgt = vcpu->arch.hw_mmu->pgt;
 	struct kvm *kvm = vcpu->kvm;
 	int ret;
@@ -2356,10 +2363,14 @@ static int __pkvm_host_donate_guest_sglist(struct kvm_vcpu *vcpu, struct list_he
 		/*
 		 * Getting -EPERM at this point implies that a page has already
 		 * been mapped (e.g. a concurrent vCPU faulted on an entry in
-		 * this batch). Drop the batch and let the guest refault.
+		 * this batch) or that the faulting PTE has been poisoned.
 		 */
 		if (ret == -EPERM) {
-			ret = 0;
+			res->a1 = 0;
+			if (s2fd->esr && kvm_call_hyp_nvhe(__pkvm_vcpu_in_poison_fault) > 0)
+				ret = -EFAULT;
+			else
+				ret = 0;
 			break;
 		} else if (ret) {
 			break;
@@ -2385,9 +2396,11 @@ static int __pkvm_host_donate_guest_sglist(struct kvm_vcpu *vcpu, struct list_he
 	return ret;
 }
 
-static int __pkvm_host_donate_guest(struct kvm_vcpu *vcpu, struct list_head *ppages,
+static int __pkvm_host_donate_guest(const struct kvm_s2_fault_desc *s2fd,
+				    struct list_head *ppages,
 				    unsigned long mmu_seq)
 {
+	struct kvm_vcpu *vcpu = s2fd->vcpu;
 	struct kvm_pgtable *pgt = vcpu->arch.hw_mmu->pgt;
 	struct kvm_hyp_memcache *hyp_memcache = &vcpu->arch.stage2_mc;
 	struct pkvm_mapping *ppage, *tmp;
@@ -2403,7 +2416,7 @@ static int __pkvm_host_donate_guest(struct kvm_vcpu *vcpu, struct list_head *ppa
 	}
 
 	if (ppages->next != ppages->prev) {
-		ret = __pkvm_host_donate_guest_sglist(vcpu, ppages, mmu_seq, &res);
+		ret = __pkvm_host_donate_guest_sglist(s2fd, ppages, mmu_seq, &res);
 		goto unlock;
 	}
 
@@ -2456,13 +2469,14 @@ void pkvm_release_mapping(struct pkvm_mapping *mapping, bool dirty)
 	}
 }
 
-static int pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd, size_t size)
+static int pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd,
+			  phys_addr_t ipa, size_t size)
 {
 	struct kvm_memory_slot *memslot = s2fd->memslot;
-	gfn_t gfn = s2fd->fault_ipa >> PAGE_SHIFT;
 	struct mm_struct *mm = current->mm;
 	struct kvm *kvm = s2fd->vcpu->kvm;
 	struct page **pages = NULL;
+	gfn_t gfn = ipa >> PAGE_SHIFT;
 	bool account_dec = false;
 	unsigned long mmu_seq;
 	LIST_HEAD(ppages);
@@ -2472,7 +2486,7 @@ static int pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd, size_t size)
 	if (WARN_ON(!kvm_vm_is_protected(kvm)))
 		return -EINVAL;
 
-	if (!PAGE_ALIGNED(size | s2fd->fault_ipa))
+	if (!PAGE_ALIGNED(size | ipa))
 		return -EINVAL;
 
 	nr_pages = __pkvm_align_memslot(kvm, memslot, gfn, size);
@@ -2518,7 +2532,7 @@ topup:
 		goto free_ppages;
 	account_dec = true;
 
-	ret = __pkvm_host_donate_guest(s2fd->vcpu, &ppages, mmu_seq);
+	ret = __pkvm_host_donate_guest(s2fd, &ppages, mmu_seq);
 
 free_ppages:
 	/* Pages left in the list haven't been mapped */
@@ -2550,7 +2564,7 @@ int pkvm_mem_abort_range(struct kvm_vcpu *vcpu, phys_addr_t fault_ipa, size_t si
 		return -EFAULT;
 	}
 
-	err = pkvm_mem_abort(&s2fd, size);
+	err = pkvm_mem_abort(&s2fd, fault_ipa, size);
 	if (err == -EREMOTEIO) {
 		gfn_t gfn = fault_ipa >> PAGE_SHIFT;
 		gfn_t end = s2fd.memslot->base_gfn + s2fd.memslot->npages;
@@ -2566,20 +2580,20 @@ int pkvm_mem_abort_range(struct kvm_vcpu *vcpu, phys_addr_t fault_ipa, size_t si
 
 static int pkvm_mem_abort_prefault(const struct kvm_s2_fault_desc *s2fd)
 {
-	struct kvm_s2_fault_desc s2fd_prefault = *s2fd;
 	phys_addr_t memslot_start = s2fd->memslot->base_gfn << PAGE_SHIFT;
 	size_t size = (1 << pkvm_prefault) << PAGE_SHIFT;
+	phys_addr_t ipa;
 
 	if (!pkvm_prefault)
 		return protected_pkvm_mem_abort(s2fd);
 
-	s2fd_prefault.fault_ipa = ALIGN_DOWN(s2fd->fault_ipa, size);
-	if (s2fd_prefault.fault_ipa < memslot_start) {
-		size -= memslot_start - s2fd_prefault.fault_ipa;
-		s2fd_prefault.fault_ipa = memslot_start;
+	ipa = ALIGN_DOWN(s2fd->fault_ipa, size);
+	if (ipa < memslot_start) {
+		size -= memslot_start - ipa;
+		ipa = memslot_start;
 	}
 
-	return pkvm_mem_abort(&s2fd_prefault, size);
+	return pkvm_mem_abort(s2fd, ipa, size);
 }
 
 
