@@ -2417,6 +2417,8 @@ static int __pkvm_host_donate_guest(struct kvm_vcpu *vcpu, struct list_head *ppa
 					      KVM_PGTABLE_PROT_RWX,
 					      hyp_memcache, 0);
 
+		swap(ppage, hyp_memcache->mapping);
+
 		/*
 		 * Getting -EPERM at this point implies that the pfn has already been
 		 * mapped. This should only ever happen when two vCPUs faulted on the
@@ -2426,7 +2428,6 @@ static int __pkvm_host_donate_guest(struct kvm_vcpu *vcpu, struct list_head *ppa
 		 * entry.
 		 */
 		if (ret) {
-			swap(ppage, hyp_memcache->mapping);
 			list_add(&ppage->list, ppages);
 
 			/* A block split since the entry was sized: refault. */
