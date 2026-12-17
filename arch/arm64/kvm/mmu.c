@@ -2353,7 +2353,11 @@ static int __pkvm_host_donate_guest_sglist(struct kvm_vcpu *vcpu, struct list_he
 		arm_smccc_1_1_hvc(KVM_HOST_SMCCC_FUNC(__pkvm_host_donate_guest_sglist), res);
 		WARN_ON(res->a0 != SMCCC_RET_SUCCESS);
 		ret = res->a1;
-		/* See __pkvm_host_donate_guest() -EPERM comment */
+		/*
+		 * Getting -EPERM at this point implies that a page has already
+		 * been mapped (e.g. a concurrent vCPU faulted on an entry in
+		 * this batch). Drop the batch and let the guest refault.
+		 */
 		if (ret == -EPERM) {
 			ret = 0;
 			break;
@@ -2419,24 +2423,12 @@ static int __pkvm_host_donate_guest(struct kvm_vcpu *vcpu, struct list_head *ppa
 
 		swap(ppage, hyp_memcache->mapping);
 
-		/*
-		 * Getting -EPERM at this point implies that the pfn has already been
-		 * mapped. This should only ever happen when two vCPUs faulted on the
-		 * same page, and the current one lost the race to do the mapping...
-		 *
-		 * ...or if we've tried to map a region containing an already mapped
-		 * entry.
-		 */
 		if (ret) {
 			list_add(&ppage->list, ppages);
 
 			/* A block split since the entry was sized: refault. */
 			if (ret == -E2BIG)
 				ret = -EAGAIN;
-			if (ret != -EPERM)
-				break;
-
-			ret = 0;
 		}
 	}
 
