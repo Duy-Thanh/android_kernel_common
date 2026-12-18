@@ -14,6 +14,7 @@
  */
 #include <linux/ptshare.h>
 #include <linux/blkdev.h>
+#include <linux/capability.h>
 #include <linux/cred.h>
 #include <linux/file.h>
 #include <linux/mmap_lock.h>
@@ -641,7 +642,14 @@ static struct mm_struct *ptshare_creator_shadow_mm(struct mm_struct *mm)
 {
 	struct ptshare_desc *desc;
 
-	if (!mm_flags_test(MMF_PTSHARE_CREATOR, mm))
+	/*
+	 * Require CAP_SYS_ADMIN alongside MMF_PTSHARE_CREATOR so callers that
+	 * dropped privileges cannot access the shadow mm during VA selection.
+	 * Use has_capability_noaudit() to avoid LSM audit denials and setting
+	 * PF_SUPERPRIV before __ptshare_validate_mmap() validates the request.
+	 */
+	if (!mm_flags_test(MMF_PTSHARE_CREATOR, mm) ||
+	    !has_capability_noaudit(current, CAP_SYS_ADMIN))
 		return NULL;
 
 	desc = rcu_dereference_protected(mm->ptshare_desc,
@@ -805,14 +813,37 @@ int __ptshare_validate_mmap(struct file *file, unsigned long addr,
 		     !IS_ALIGNED(len, PMD_SIZE)))
 		return -EINVAL;
 
+	desc = rcu_dereference_protected(current->mm->ptshare_desc,
+					 lockdep_is_held(&current->mm->mmap_lock));
+
+	/*
+	 * Only the mm that created the sharing domain sets MMF_PTSHARE_CREATOR.
+	 * Child mms inherit desc without MMF_PTSHARE_CREATOR and cannot add
+	 * mappings to the domain. Reject child mms before
+	 * capable(CAP_SYS_ADMIN) to avoid spurious LSM audit denials and
+	 * setting PF_SUPERPRIV.
+	 */
+	if (desc && !mm_flags_test(MMF_PTSHARE_CREATOR, current->mm))
+		return -EPERM;
+
+	/*
+	 * Restrict creating or extending a page table sharing domain to
+	 * CAP_SYS_ADMIN to limit the attack surface. Keep this check after the
+	 * -EINVAL checks above so invalid requests still return -EINVAL without
+	 * triggering an LSM audit denial or setting PF_SUPERPRIV.
+	 */
+	if (!capable(CAP_SYS_ADMIN))
+		return -EPERM;
+
 	/*
 	 * With page size emulation (x86_64 page_shift=), a read fault between
 	 * the real PAGE_SIZE-aligned EOF and the emulated __PAGE_SIZE-aligned
 	 * EOF maps the zero page (VM_FAULT_NEED_ANONPAGE), and nothing zaps
 	 * that PTE when the file grows. In a shared page table, that stale
 	 * PTE would be seen by every process in the domain. Fall back to
-	 * private page tables here, after the file, flag, and alignment checks
-	 * above have already validated the request.
+	 * private page tables only after the argument, creator, and
+	 * CAP_SYS_ADMIN checks succeed, so callers failing those checks get an
+	 * error instead of silently receiving private page tables.
 	 */
 	if (__PAGE_SIZE != PAGE_SIZE) {
 		*vm_flags &= ~VM_PT_SHARED;
@@ -830,24 +861,13 @@ int __ptshare_validate_mmap(struct file *file, unsigned long addr,
 	if (mm_has_notifiers(current->mm))
 		return -EBUSY;
 
-	desc = rcu_dereference_protected(current->mm->ptshare_desc,
-					 lockdep_is_held(&current->mm->mmap_lock));
-
 	/*
-	 * No domain exists yet, so there is no domain creator to verify and no
-	 * shadow VMA overlap to check here. ptshare_install_vma() creates the
-	 * domain when the VMA is installed.
+	 * No domain exists yet, so there is no shadow VMA overlap to check
+	 * here. ptshare_install_vma() creates the domain when the VMA is
+	 * installed.
 	 */
 	if (!desc)
 		return 0;
-
-	/*
-	 * Only the mm that created the domain gets MMF_PTSHARE_CREATOR.
-	 * Forked children inherit the domain without that flag and cannot
-	 * map new client VMAs into it.
-	 */
-	if (!mm_flags_test(MMF_PTSHARE_CREATOR, current->mm))
-		return -EPERM;
 
 	/*
 	 * Refuse a request that overlaps an existing shadow VMA so a mapping
