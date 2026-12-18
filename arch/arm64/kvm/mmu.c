@@ -1934,122 +1934,6 @@ static int pkvm_mem_abort_device(struct kvm_vcpu *vcpu, struct kvm_memory_slot *
 	return 0;
 }
 
-static int pkvm_pin_user_pages(const struct kvm_s2_fault_desc *s2fd,
-			       struct kvm_s2_fault_vma_info *s2vi)
-{
-	unsigned int flags = FOLL_HWPOISON | FOLL_LONGTERM | FOLL_WRITE;
-	long ret;
-
-	ret = kvm_s2_fault_get_vma_info(s2fd, s2vi);
-	if (ret)
-		return ret;
-
-	ret = pin_user_pages_unlocked(s2fd->hva, 1, &s2vi->page, flags);
-	if (ret == -EHWPOISON) {
-		kvm_send_hwpoison_signal(s2fd->hva, PAGE_SHIFT);
-		return ret;
-	} else if (ret != 1) {
-		return -EFAULT;
-	} else if (!folio_test_swapbacked(page_folio(s2vi->page))) {
-		/*
-		 * We really can't deal with page-cache pages returned by GUP
-		 * because (a) we may trigger writeback of a page for which we
-		 * no longer have access and (b) page_mkclean() won't find the
-		 * stage-2 mapping in the rmap so we can get out-of-whack with
-		 * the filesystem when marking the page dirty during unpinning
-		 * (see cc5095747edf ("ext4: don't BUG if someone dirty pages
-		 * without asking ext4 first")).
-		 *
-		 * Ideally we'd just restrict ourselves to anonymous pages, but
-		 * we also want to allow memfd (i.e. shmem) pages, so check for
-		 * pages backed by swap in the knowledge that the GUP pin will
-		 * prevent try_to_unmap() from succeeding.
-		 */
-		unpin_user_page(s2vi->page);
-		return -EIO;
-	}
-
-	s2vi->pfn = page_to_pfn(s2vi->page);
-
-	ret = transparent_hugepage_adjust(s2fd, &s2vi->pfn, &s2vi->gfn);
-	if (ret < 0) {
-		unpin_user_page(s2vi->page);
-		return ret;
-	}
-
-	s2vi->vma_pagesize = ret;
-
-	return 0;
-}
-
-static int pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd,
-			  phys_addr_t ipa, size_t size);
-
-static int protected_pkvm_mem_abort(const struct kvm_s2_fault_desc *s2fd)
-{
-	struct kvm_s2_fault_vma_info s2vi = {};
-	struct kvm_vcpu *vcpu = s2fd->vcpu;
-	struct kvm_pgtable *pgt = s2fd->mmu->pgt;
-	struct mm_struct *mm = current->mm;
-	struct kvm *kvm = vcpu->kvm;
-	unsigned long unaccount;
-	void *hyp_memcache;
-	u64 size;
-	int ret;
-
-	hyp_memcache = get_mmu_memcache(vcpu);
-	ret = topup_mmu_memcache(s2fd->mmu, hyp_memcache);
-	if (ret)
-		return -ENOMEM;
-
-	ret = pkvm_pin_user_pages(s2fd, &s2vi);
-	if (ret == -EHWPOISON || ret == -EAGAIN)
-		return 0;
-	else if (ret == -EFAULT)
-		return pkvm_mem_abort(s2fd, ALIGN_DOWN(s2fd->fault_ipa, PAGE_SIZE), PAGE_SIZE);
-	else if (ret)
-		return ret;
-
-	size = s2vi.vma_pagesize;
-
-	ret = account_locked_vm(mm, size / PAGE_SIZE, true);
-	if (ret)
-		goto unpin;
-
-	kvm_fault_lock(kvm);
-	if (mmu_invalidate_retry(kvm, s2vi.mmu_seq)) {
-		ret = -EAGAIN;
-	} else {
-		ret = pkvm_pgtable_stage2_map(pgt, gfn_to_gpa(s2vi.gfn), size,
-					      __pfn_to_phys(s2vi.pfn), KVM_PGTABLE_PROT_RWX,
-					      hyp_memcache, 0);
-
-		/* undo transparent_hugepage_adjust() and try again */
-		if (ret == -E2BIG) {
-			u64 ipa = ALIGN_DOWN(s2fd->fault_ipa, PAGE_SIZE);
-
-			size = PAGE_SIZE;
-			ret = pkvm_pgtable_stage2_map(pgt, ipa, size,
-						      page_to_phys(s2vi.page),
-						      KVM_PGTABLE_PROT_RWX,
-						      hyp_memcache, 0);
-		}
-	}
-	kvm_fault_unlock(kvm);
-
-	unaccount = (ret ? s2vi.vma_pagesize : s2vi.vma_pagesize - size) / PAGE_SIZE;
-	account_locked_vm(mm, unaccount, false);
-
-unpin:
-	if (ret) {
-		unpin_user_page(s2vi.page);
-		if (ret == -EAGAIN)
-			ret = 0;
-	}
-
-	return ret;
-}
-
 static long __pkvm_align_memslot(struct kvm *kvm, struct kvm_memory_slot *memslot,
 				 gfn_t gfn, size_t size)
 {
@@ -2102,7 +1986,20 @@ static int __pkvm_pin_user_pages(struct kvm *kvm, struct kvm_memory_slot *memslo
 		goto err;
 	}
 
-	/* No page-cache pages: see pkvm_pin_user_pages() */
+	/*
+	 * We really can't deal with page-cache pages returned by GUP
+	 * because (a) we may trigger writeback of a page for which we
+	 * no longer have access and (b) page_mkclean() won't find the
+	 * stage-2 mapping in the rmap so we can get out-of-whack with
+	 * the filesystem when marking the page dirty during unpinning
+	 * (see cc5095747edf ("ext4: don't BUG if someone dirty pages
+	 * without asking ext4 first")).
+	 *
+	 * Ideally we'd just restrict ourselves to anonymous pages, but
+	 * we also want to allow memfd (i.e. shmem) pages, so check for
+	 * pages backed by swap in the knowledge that the GUP pin will
+	 * prevent try_to_unmap() from succeeding.
+	 */
 	for (p = 0; p < nr_pages; p++) {
 		if (!folio_test_swapbacked(page_folio(pages[p]))) {
 			unpin_user_pages(pages, nr_pages);
@@ -2581,13 +2478,9 @@ int pkvm_mem_abort_range(struct kvm_vcpu *vcpu, phys_addr_t fault_ipa, size_t si
 static int pkvm_mem_abort_prefault(const struct kvm_s2_fault_desc *s2fd)
 {
 	phys_addr_t memslot_start = s2fd->memslot->base_gfn << PAGE_SHIFT;
-	size_t size = (1 << pkvm_prefault) << PAGE_SHIFT;
-	phys_addr_t ipa;
+	size_t size = PAGE_SIZE << pkvm_prefault;
+	phys_addr_t ipa = ALIGN_DOWN(s2fd->fault_ipa, size);
 
-	if (!pkvm_prefault)
-		return protected_pkvm_mem_abort(s2fd);
-
-	ipa = ALIGN_DOWN(s2fd->fault_ipa, size);
 	if (ipa < memslot_start) {
 		size -= memslot_start - ipa;
 		ipa = memslot_start;
@@ -2595,7 +2488,6 @@ static int pkvm_mem_abort_prefault(const struct kvm_s2_fault_desc *s2fd)
 
 	return pkvm_mem_abort(s2fd, ipa, size);
 }
-
 
 static short kvm_s2_resolve_vma_size(const struct kvm_s2_fault_desc *s2fd,
 				     struct kvm_s2_fault_vma_info *s2vi,
