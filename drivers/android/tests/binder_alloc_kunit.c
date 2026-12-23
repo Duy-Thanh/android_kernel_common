@@ -16,14 +16,14 @@
 #include <linux/mm.h>
 #include <linux/mman.h>
 #include <linux/seq_buf.h>
-#include <linux/sizes.h>
 
 #include "../binder_alloc.h"
 #include "../binder_internal.h"
 
 MODULE_IMPORT_NS("EXPORTED_FOR_KUNIT_TESTING");
 
-#define BINDER_MMAP_SIZE SZ_128K
+/* Sized in pages so that every buffer layout fits at any page size. */
+#define BINDER_MMAP_SIZE (32 * PAGE_SIZE)
 
 #define BUFFER_NUM 5
 #define BUFFER_MIN_SIZE (PAGE_SIZE / 8)
@@ -171,8 +171,11 @@ static unsigned long binder_alloc_test_alloc_buf(struct kunit *test,
 
 	for (i = 0; i < BUFFER_NUM; i++) {
 		buffers[i] = binder_alloc_new_buf(alloc, sizes[i], 0, 0, 0);
-		if (IS_ERR(buffers[i]) ||
-		    !check_buffer_pages_allocated(test, alloc, buffers[i], sizes[i]))
+		/* Callers free every buffer, so stop if one is missing. */
+		KUNIT_ASSERT_NOT_ERR_OR_NULL_MSG(test, buffers[i],
+						 "Failed to allocate buffer %d of size %zu",
+						 i, sizes[i]);
+		if (!check_buffer_pages_allocated(test, alloc, buffers[i], sizes[i]))
 			failures++;
 	}
 
